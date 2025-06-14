@@ -26,7 +26,7 @@ A powerful automation platform that allows users to create custom workflows, ema
 1. Clone the repository:
 
 ```bash
-git clone https://github.com/your-username/UFC-automations-main.git
+git clone https://github.com/iSickboy01/ufc-automations-main.git
 cd automation-management-main
 ```
 
