@@ -29,7 +29,7 @@ export async function GET(request: NextRequest, context: any) {
 // PUT /api/templates/:id - Update template
 export async function PUT(request: NextRequest, context: any) {
   const supabase = await createClient();
-  const { id: templateId } = context.params;
+  const { id: templateId } = await context.params;
 
   try {
     const body = await request.json();
@@ -131,7 +131,7 @@ export async function PUT(request: NextRequest, context: any) {
 // DELETE /api/templates/:id - Delete template
 export async function DELETE(request: NextRequest, context: any) {
   const supabase = await createClient();
-  const { id: templateId } = context.params;
+  const { id: templateId } = await context.params;
 
   try {
     // Check if template exists
