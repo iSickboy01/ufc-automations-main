@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Button, Input, Modal, Form, message, Select } from 'antd';
+import { Button, Input, Modal, Form, message, Select, Checkbox  } from 'antd';
 import { PlusOutlined, LoadingOutlined } from '@ant-design/icons';
 import { addVariable } from '@/services/emailTemplateService';
 
@@ -172,7 +172,7 @@ const AddVariableComponent: React.FC<AddVariableComponentProps> = ({
             name="required"
             valuePropName="checked"
           >
-            <input type="checkbox" /> Required variable
+            <Checkbox>Required variable</Checkbox>
           </Form.Item>
           
           <div className="text-gray-500 text-sm">

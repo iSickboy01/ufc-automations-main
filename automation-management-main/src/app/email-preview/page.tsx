@@ -143,7 +143,7 @@ export default function EmailPreviewPage() {
     a.click();
     URL.revokeObjectURL(url);
     
-    message.success('Email template exported successfully');
+    message.success('Email template exported successfully')
   }
 
   // Handle export source code
@@ -157,17 +157,17 @@ export default function EmailPreviewPage() {
     a.click();
     URL.revokeObjectURL(url);
     
-    message.success('Source code exported successfully');
+    message.success('Source code exported successfully')
   }
 
   // Handle copy HTML to clipboard
   const handleCopyHtml = () => {
     navigator.clipboard.writeText(templateHtml)
       .then(() => {
-        message.success('HTML copied to clipboard');
+        message.success('HTML copied to clipboard')
       })
       .catch(() => {
-        message.error('Failed to copy HTML');
+        message.error('Failed to copy HTML')
       });
   }
 
@@ -466,13 +466,8 @@ export default function EmailPreviewPage() {
                   height: `${100 * (100 / zoomLevel)}%`
                 }}
               >
-                <EmailPreview 
-                  html={templateHtml}
-                  previewData={previewData}
-                  templateId={templateId}
-                  availableVariables={availableVariables}
-                  onUpdatePreviewData={handleUpdatePreviewData}
-                />
+                {/* Only render the templateHtml fragment */}
+                <div dangerouslySetInnerHTML={{ __html: templateHtml }} />
               </div>
             </Card>
           </div>

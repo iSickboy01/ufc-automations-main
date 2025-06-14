@@ -242,45 +242,48 @@ export default function EmailPreviewPage() {
     {
       key: 'test-data',
       label: <span><UserOutlined /> Test Data</span>,
+     
       children: (
-        <div className="variable-editor">
-          <Paragraph type="secondary" className="mb-4">
-            Modify test data values to see how your email will look with different content.
-          </Paragraph>
-          
-          <div className="max-h-[calc(100vh-300px)] overflow-y-auto pr-1">
-            {availableVariables.map((key) => (
-              <div key={key} className="mb-4">
-                <Form.Item
-                  label={
-                    <Text strong className="capitalize">
-                      {key.replace(/([A-Z])/g, ' $1')}
-                    </Text>
-                  }
-                  labelCol={{ span: 24 }}
-                  wrapperCol={{ span: 24 }}
-                  className="mb-1"
-                >
-                  <Input
-                    value={previewData[key] || ''}
-                    onChange={(e) => handleUpdatePreviewData({
-                      ...previewData,
-                      [key]: e.target.value
-                    })}
-                    placeholder={`Enter value for ${key}`}
-                    allowClear
-                  />
-                </Form.Item>
-              </div>
-            ))}
-          </div>
-          
-          <div className="mt-4 pt-4 border-t border-gray-200">
-            <Paragraph type="secondary" className="text-xs">
-              <InfoCircleOutlined /> Test data is saved in your browser and will be available the next time you preview this template.
+        <Form layout="vertical">
+          <div className="variable-editor">
+            <Paragraph type="secondary" className="mb-4">
+              Modify test data values to see how your email will look with different content.
             </Paragraph>
+            
+            <div className="max-h-[calc(100vh-300px)] overflow-y-auto pr-1">
+              {availableVariables.map((key) => (
+                <div key={key} className="mb-4">
+                  <Form.Item
+                    label={
+                      <Text strong className="capitalize">
+                        {key.replace(/([A-Z])/g, ' $1')}
+                      </Text>
+                    }
+                    labelCol={{ span: 24 }}
+                    wrapperCol={{ span: 24 }}
+                    className="mb-1"
+                  >
+                    <Input
+                      value={previewData[key] || ''}
+                      onChange={(e) => handleUpdatePreviewData({
+                        ...previewData,
+                        [key]: e.target.value
+                      })}
+                      placeholder={`Enter value for ${key}`}
+                      allowClear
+                    />
+                  </Form.Item>
+                </div>
+              ))}
+            </div>
+            
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <Paragraph type="secondary" className="text-xs">
+                <InfoCircleOutlined /> Test data is saved in your browser and will be available the next time you preview this template.
+              </Paragraph>
+            </div>
           </div>
-        </div>
+        </Form>
       ),
     },
     {

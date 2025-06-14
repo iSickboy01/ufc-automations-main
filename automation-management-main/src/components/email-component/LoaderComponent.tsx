@@ -69,18 +69,18 @@ const LoaderComponent = () => {
             
             {/* Sleek progress indicator */}
             <div className="w-full px-4">
-              <Progress 
-                percent={Math.round(progress)} 
-                status="active" 
-                strokeColor={{
-                  from: '#6366f1',
-                  to: '#8b5cf6',
-                }}
-                trailColor="#f1f5f9"
-                size="small"
-                showInfo={false}
-                strokeWidth={6}
-              />
+            <Progress 
+              percent={Math.round(progress)} 
+              status="active" 
+              strokeColor={{
+                from: '#6366f1',
+                to: '#8b5cf6',
+              }}
+              trailColor="#f1f5f9"
+              size="small" 
+              showInfo={false}
+              
+            />
               <Text type="secondary" className="text-xs mt-3 block font-light tracking-wide">
                 {Math.round(progress)}% complete
               </Text>
