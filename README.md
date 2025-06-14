@@ -1,0 +1,99 @@
+# UFC corporate Automations
+
+A powerful automation platform that allows users to create custom workflows, email templates, SMS templates, and submit hardcoded forms. Built with modern web technologies and designed for flexibility and ease of use.
+
+## Features
+
+- **Custom Automations**: Create and manage automated workflows using Inngest workflow kit
+- **Email Templates**: Design rich email templates with TipTap editor
+- **SMS Templates**: Create and manage SMS message templates
+- **Form Management**: Handle hardcoded form submissions
+- **User Dashboard**: Intuitive interface with organized sidebar navigation
+- **Template Organization**: Organize email templates with folders and variables
+
+## Tech Stack
+
+- **Workflow Engine**: Inngest workflow kit
+- **Database**: Supabase
+- **Email Editor**: TipTap
+- **Frontend**: Nextjs
+- **Backend**: Nextjs
+
+## Getting Started
+
+### Installation
+
+1. Clone the repository:
+
+```bash
+git clone https://github.com/iSickboy01/ufc-automations-main.git
+cd automation-management-main
+```
+
+2. Install dependencies:
+
+```bash
+npm install
+```
+
+3. Set up your Supabase database:
+
+   - Create a new Supabase project
+   - Run the schema setup:
+
+   ```bash
+   # In your Supabase SQL editor, run:
+   supabase/schema.sql
+   ```
+
+   - Seed the database with initial data:
+
+   ```bash
+   # In your Supabase SQL editor, run:
+   supabase/seed.sql
+   ```
+
+4. Configure environment variables:
+
+```bash
+cp .env.example .env.local
+```
+
+Update the `.env.local` file with your Supabase credentials and other required environment variables.
+
+5. Start the development server:
+
+```bash
+npm run dev
+```
+
+## Usage
+
+### Dashboard Navigation
+
+The main dashboard includes a sidebar with the following sections:
+
+- **Forms**: Manage and submit hardcoded forms
+- **Automations**: Create and configure automated workflows
+- **Email Templates**: Design email templates using the TipTap editor
+- **SMS Templates**: Create and manage SMS message templates
+
+## Development
+
+This project is actively being developed. The README will be updated as new features and components are added.
+
+### Current Status
+
+- ✅ Homepage with dashboard navigation
+- ✅ Dashboard with sidebar navigation
+- ✅ Email template management with TipTap editor
+  🚧 Email template management with TipTap editor backend
+- ✅ Supabase integration for data storage
+- ✅ Database schema and seeding setup
+- 🚧 Form management (in progress)
+- 🚧 SMS templates (in progress)
+- 🚧 Automation workflows (in progress)
+
+---
+
+_This README is actively maintained and will be updated as the project evolves._
