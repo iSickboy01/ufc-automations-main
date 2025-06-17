@@ -167,11 +167,11 @@ const EmailTemplateBackgroundEditor: React.FC<EmailTemplateBackgroundEditorProps
       
       // Update settings with extracted values, falling back to defaults
       const updatedSettings = {
-        bodyBgColor: extractedSettings.bodyBgColor || DEFAULT_BACKGROUND_SETTINGS.bodyBgColor,
-        containerBgColor: extractedSettings.containerBgColor || DEFAULT_BACKGROUND_SETTINGS.containerBgColor,
-        headerBgColor: extractedSettings.headerBgColor || DEFAULT_BACKGROUND_SETTINGS.headerBgColor,
-        contentBgColor: extractedSettings.contentBgColor || DEFAULT_BACKGROUND_SETTINGS.contentBgColor,
-        footerBgColor: extractedSettings.footerBgColor || DEFAULT_BACKGROUND_SETTINGS.footerBgColor,
+        bodyBgColor: sanitizeColor(extractedSettings.bodyBgColor, DEFAULT_BACKGROUND_SETTINGS.bodyBgColor),
+        containerBgColor: sanitizeColor(extractedSettings.containerBgColor, DEFAULT_BACKGROUND_SETTINGS.containerBgColor),
+        headerBgColor: sanitizeColor(extractedSettings.headerBgColor, DEFAULT_BACKGROUND_SETTINGS.headerBgColor),
+        contentBgColor: sanitizeColor(extractedSettings.contentBgColor, DEFAULT_BACKGROUND_SETTINGS.contentBgColor),
+        footerBgColor: sanitizeColor(extractedSettings.footerBgColor, DEFAULT_BACKGROUND_SETTINGS.footerBgColor),
         maxWidth: extractedSettings.maxWidth || DEFAULT_BACKGROUND_SETTINGS.maxWidth
       };
       
@@ -522,7 +522,7 @@ const updatePreview = async () => {
                   <label className="block text-sm mb-2">Email Body Background</label>
                   <div className="flex items-center">
                     <ColorPicker
-                      value={settings.bodyBgColor}
+                      value={sanitizeColor(settings.bodyBgColor, '#FFFFFF')}
                       onChange={(color) => setSettings({...settings, bodyBgColor: color.toHexString()})}
                       showText
                     />
@@ -644,5 +644,11 @@ const updatePreview = async () => {
     </Card>
   );
 };
+
+function sanitizeColor(color: any, fallback = '#FFFFFF') {
+  return (typeof color === 'string' && /^#([0-9A-F]{3}){1,2}$/i.test(color.trim()))
+    ? color.trim()
+    : fallback;
+}
 
 export default EmailTemplateBackgroundEditor;

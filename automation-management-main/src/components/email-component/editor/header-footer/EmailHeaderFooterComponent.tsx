@@ -72,6 +72,12 @@ const defaultHeaderFooterSettings: HeaderFooterSettings = {
   footerCopyrightText: `© ${new Date().getFullYear()} Company Name. All Rights Reserved.`
 };
 
+function sanitizeColor(color: any, fallback = '#FFFFFF') {
+  return (typeof color === 'string' && /^#([0-9A-F]{3}){1,2}$/i.test(color.trim()))
+    ? color.trim()
+    : fallback;
+}
+
 const EmailHeaderFooterComponent: React.FC<EmailHeaderFooterComponentProps> = ({
   templateId,
   onHeaderFooterChange
@@ -98,7 +104,8 @@ const EmailHeaderFooterComponent: React.FC<EmailHeaderFooterComponentProps> = ({
       const data = await getTemplateHeaderFooter(templateId);
       
       if (data) {
-        // Update settings
+        data.headerTextColor = sanitizeColor(data.headerTextColor, '#FFFFFF');
+        data.footerTextColor = sanitizeColor(data.footerTextColor, '#FFFFFF');
         setSettings(data);
         form.setFieldsValue(data);
       } else {
@@ -224,7 +231,9 @@ const EmailHeaderFooterComponent: React.FC<EmailHeaderFooterComponentProps> = ({
                   </Form.Item>
                   
                   <Form.Item label="Text Color" name="headerTextColor">
-                    <ColorPicker />
+                    <ColorPicker
+                      value={sanitizeColor(form.getFieldValue('headerTextColor'), '#FFFFFF')}
+                    />
                   </Form.Item>
                   
                   <Form.Item label="Logo URL" name="headerLogo">
@@ -298,7 +307,9 @@ const EmailHeaderFooterComponent: React.FC<EmailHeaderFooterComponentProps> = ({
                   </Form.Item>
                   
                   <Form.Item label="Text Color" name="footerTextColor">
-                    <ColorPicker />
+                    <ColorPicker
+                      value={sanitizeColor(form.getFieldValue('footerTextColor'), '#FFFFFF')}
+                    />
                   </Form.Item>
                   
                   <Form.Item label="Show Social Icons" name="footerShowSocialIcons" valuePropName="checked">
@@ -321,7 +332,7 @@ const EmailHeaderFooterComponent: React.FC<EmailHeaderFooterComponentProps> = ({
                               {fields.map(field => (
                                 <div key={field.key} className="flex mb-2 items-center">
                                   <Form.Item
-                                    {...field}
+                                    key={`enabled-${field.key}`}
                                     name={[field.name, 'enabled']}
                                     valuePropName="checked"
                                     className="mb-0 mr-2"
@@ -330,7 +341,7 @@ const EmailHeaderFooterComponent: React.FC<EmailHeaderFooterComponentProps> = ({
                                   </Form.Item>
                                   
                                   <Form.Item
-                                    {...field}
+                                    key={`platform-${field.key}`}
                                     name={[field.name, 'platform']}
                                     className="mb-0 mr-2 w-24"
                                   >
@@ -344,8 +355,9 @@ const EmailHeaderFooterComponent: React.FC<EmailHeaderFooterComponentProps> = ({
                                   </Form.Item>
                                   
                                   <Form.Item
-                                    {...field}
+                                    key={`url-${field.key}`}
                                     name={[field.name, 'url']}
+                                    // fieldKey removed to avoid type error
                                     className="mb-0 flex-1"
                                   >
                                     <Input size="small" placeholder="https://" />
@@ -501,7 +513,7 @@ const EmailHeaderFooterComponent: React.FC<EmailHeaderFooterComponentProps> = ({
                       .filter((link: any) => link.enabled)
                       .map((link: any, index: number) => (
                         <span 
-                          key={index} 
+                          key={`${link.platform}-${index}`} // <-- safer unique key
                           style={{ 
                             display: 'inline-block', 
                             margin: '0 10px',

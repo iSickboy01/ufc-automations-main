@@ -61,6 +61,16 @@ export async function PUT(request: NextRequest, context: any) {
       maxWidth = "650px",
     } = body;
 
+    // Use snake_case for DB columns!
+    const updateData = {
+      body_bg_color: bodyBgColor,
+      container_bg_color: containerBgColor,
+      header_bg_color: headerBgColor,
+      content_bg_color: contentBgColor,
+      footer_bg_color: footerBgColor,
+      max_width: maxWidth,
+    };
+
     // Check if template exists
     const { data: template, error: templateError } = await supabase
       .from("email_template")
@@ -88,15 +98,8 @@ export async function PUT(request: NextRequest, context: any) {
       // Update
       const { data, error } = await supabase
         .from("email_template_background")
-        .update({
-          bodyBgColor,
-          containerBgColor,
-          headerBgColor,
-          contentBgColor,
-          footerBgColor,
-          maxWidth,
-        })
-        .eq("emailTemplateId", templateId)
+        .update(updateData)
+        .eq("email_template_id", templateId)
         .select()
         .single();
 
@@ -108,13 +111,8 @@ export async function PUT(request: NextRequest, context: any) {
         .from("email_template_background")
         .insert([
           {
-            emailTemplateId: templateId,
-            bodyBgColor,
-            containerBgColor,
-            headerBgColor,
-            contentBgColor,
-            footerBgColor,
-            maxWidth,
+            email_template_id: templateId,
+            ...updateData,
           },
         ])
         .select()

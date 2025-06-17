@@ -25,7 +25,7 @@ export async function GET(request: NextRequest, context: any) {
     const { data: headerFooter, error: hfError } = await supabase
       .from("email_template_header_footer")
       .select("settings")
-      .eq("emailTemplateId", templateId)
+      .eq("email_template_id", templateId) // <-- FIXED
       .single();
 
     if (hfError || !headerFooter) {
@@ -48,7 +48,7 @@ export async function GET(request: NextRequest, context: any) {
 export async function PUT(request: NextRequest, context: any) {
   try {
     const supabase = await createClient();
-    const { id: templateId } = context.params;
+    const { id: templateId } = await context.params;
     const settings = await request.json();
 
     // Check if template exists
@@ -69,7 +69,7 @@ export async function PUT(request: NextRequest, context: any) {
     const { data: existing, error: existingError } = await supabase
       .from("email_template_header_footer")
       .select("id")
-      .eq("emailTemplateId", templateId)
+      .eq("email_template_id", templateId) // <-- FIXED
       .single();
 
     if (existing) {
@@ -87,7 +87,7 @@ export async function PUT(request: NextRequest, context: any) {
       const { error: insertError } = await supabase
         .from("email_template_header_footer")
         .insert({
-          emailTemplateId: templateId,
+          email_template_id: templateId, // <-- FIXED
           settings,
         });
 

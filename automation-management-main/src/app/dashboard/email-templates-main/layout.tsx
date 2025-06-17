@@ -23,13 +23,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-            <AntdRegistry>{children}</AntdRegistry>
-
-      </body>
-    </html>
+    <div className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <AntdRegistry>{children}</AntdRegistry>
+    </div>
   );
 }

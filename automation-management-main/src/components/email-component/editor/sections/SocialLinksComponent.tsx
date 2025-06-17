@@ -65,7 +65,7 @@ const SocialLinksComponent: React.FC<SocialLinksComponentProps> = ({ editor }) =
       facebook: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLWZhY2Vib29rIj48cGF0aCBkPSJNMTggMmgtM2EzIDMgMCAwIDAtMyAzdjNoLTN2NGgzdjNhOCA4IDAgMCAwIDggOCIvPjxwYXRoIGQ9Ik0xNSA5aDV2NGgtNW0wLTRzMi01LTItNWgtM2MtNSAwLTUgOC01IDh2M2MwIDUgMyA1IDMgNSIvPjwvc3ZnPg==',
       twitter: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLXR3aXR0ZXIiPjxwYXRoIGQ9Ik0yMiA0cy0yLjkgMS4zLTUsMmMwIDAtMi42LTIuNS02LTFjMCAwLTMuMzEgMS40OTgtNC0uNSIvPjxwYXRoIGQ9Ik0yIDIyIDMuNSA5IDR2Mm4xNmw0LjkxNy02LjA0M0MxOS41LTIgMjIgNC41IDIyIDQuNXYzYzExLTQuNSA5LjUgNC41IDIgMTEuNXY0LjVsLTMtMWMtMS41LTMtOS0zLjUtOSAxWiIvPjwvc3ZnPg==',
       instagram: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLWluc3RhZ3JhbSI+PHJlY3QgeD0iMiIgeT0iMiIgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiByeD0iNSIgcnk9IjUiLz48cGF0aCBkPSJNMTYgMTEuMzdBNCA0IDAgMSAxIDEyLjYzIDhBNCA0IDAgMCAxIDE2IDExLjM3WiIvPjxsaW5lIHgxPSIxNy41IiB5MT0iNi41IiB4Mj0iMTcuNTEiIHkyPSI2LjUiLz48L3N2Zz4=',
-      linkedin: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLWxpbmtlZGluIj48cGF0aCBkPSJNMTYgOGE2IDYgMCAwIDEgNiA2djdoLTR2LTdhMiAyIDAgMCAwLTIuM0wyIDIxaC00di0xMmg0Ii8+PHBhdGggZD0iTTIgOGg0djEyaC00eiIvPjxwYXRoIGQ9Ik0yIDhoNC02YTIgMiAwIDAgMSAtMiJ2LTPrb3VuZCIvPjwvc3ZnPg==',
+      linkedin: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLWxpbmtlZGluIj48cGF0aCBkPSJNMTYgOGE2IDYgMCAwIDEgNiA2djdoLTR2LTdhMiAyIDAgMCAwLTIuM0wyIDIxaC00di0xMmg0Ii8+PHBhdGggZD0iTTIgOGg0djEyaC00eiIvPjxwYXRoIGQ9Ik0yIDhoNC02YTIgMiAwIDAgMSAtMiJ2LTNyb3VuZCIvPjwvc3ZnPg==',
       youtube: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLXlvdXR1YmUiPjxwYXRoIGQ9Ik0yMi41NCAxNmMuMzIgMS4yLjM3IDQuNi0uOTcgNS44Yy0xLjM1IDEuMjQtMTQuMDYgMS4yNC0xNS40NCAwcy0xLjMtNC42LS45OC01LjhjLjAxLS4wNC4wMi0uMDcuMDMtLjF2LS4yYzAgLjEyLS4wMi4xNC0uMDMuMi4zMi0xLjIuMzctNC42LS45Ny01LjgtMS4zNS0xLjI0LTE0LjA2LTEuMjQtMTUuNDQgMC0xLjM5IDEuMjMtMS4zIDQuNi0uOTggNS44Ii8+PHBvbHlnb24gcG9pbnRzPSIxMCAxNSAxNSAxMiAxMCA5IDEwIDE1Ii8+PC9zdmc+',
     };
     
@@ -234,16 +234,16 @@ const SocialLinksComponent: React.FC<SocialLinksComponentProps> = ({ editor }) =
           <div className="mt-4 p-3 bg-gray-50 rounded">
             <p className="text-sm text-gray-500 mb-2">Preview:</p>
             <div style={{ textAlign: alignment as React.CSSProperties['textAlign'] }}>
-              {socialLinks.filter(link => link.enabled).map((link, index) => (
-                <div 
-                  key={index} 
-                  style={{ 
-                    display: 'inline-block', 
-                    margin: `0 ${iconSpacing}`,
-                  }}
-                  dangerouslySetInnerHTML={{ __html: getIconContent(link.platform, style) }}
-                />
-              ))}
+              {socialLinks
+                .map((link, originalIndex) => ({ ...link, originalIndex }))
+                .filter(link => link.enabled)
+                .map(({ platform, originalIndex }) => (
+                  <div
+                    key={`preview-${platform}-${originalIndex}`}
+                    style={{ display: 'inline-block', margin: `0 ${iconSpacing}` }}
+                    dangerouslySetInnerHTML={{ __html: getIconContent(platform, style) }}
+                  />
+                ))}
             </div>
           </div>
         </Form>
