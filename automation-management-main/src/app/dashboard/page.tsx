@@ -8,7 +8,7 @@ export default function DashboardPage() {
 
   const stats = [
     { name: 'Active Forms', value: '12', icon: FileText, href: '/dashboard/forms' },
-    { name: 'Automations', value: '8', icon: Workflow, href: '/dashboard/automations' },
+    { name: 'Automations', value: '8', icon: Workflow, href: '/dashboard/automation' },
     { name: 'Email Templates', value: '24', icon: Mail, href: '/dashboard/email-templates-main' },
     { name: 'SMS Templates', value: '16', icon: MessageSquare, href: '/dashboard/sms-templates' },
   ]
@@ -81,7 +81,7 @@ export default function DashboardPage() {
             </button>
             <button
               type="button"
-              onClick={() => handleNavigation('/dashboard/automations')}
+              onClick={() => handleNavigation('/dashboard/automation')}
               className="block w-full text-left px-4 py-3 bg-green-100 !text-gray-900 font-semibold rounded-md hover:bg-green-200 transition-colors border border-green-200 focus:outline-none focus:ring-2 focus:ring-green-500"
             >
               Build Automation

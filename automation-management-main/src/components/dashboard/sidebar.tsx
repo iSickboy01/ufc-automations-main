@@ -22,7 +22,7 @@ import {
 
 const navigation = [
   { name: 'Forms', href: '/dashboard/forms', icon: FileText },
-  { name: 'Automations', href: '/dashboard/automations', icon: Workflow },
+  { name: 'Automations', href: '/dashboard/automation', icon: Workflow },
   { name: 'Email Templates', href: '/dashboard/email-templates-main', icon: Mail },
   { name: 'SMS Templates', href: '/dashboard/sms-templates', icon: MessageSquare },
 ]

@@ -15,6 +15,10 @@ export function formatDate(date: Date | string | null | undefined): string {
   })
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const fetcher = (...args: [any]) =>
+  fetch(...args).then((res) => res.json());
+
 export function generateId(): string {
   return Math.random().toString(36).substring(2) + Date.now().toString(36)
 }
