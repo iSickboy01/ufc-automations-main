@@ -2,7 +2,7 @@
 import { Editor, Provider, Sidebar } from "@inngest/workflow-kit/ui";
 import { SaveIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useState, useMemo } from "react";
 
 import { type Workflow } from "@/lib/supabase/types";
 
@@ -29,8 +29,38 @@ export const AutomationEditor = ({ workflow }: { workflow: Workflow }) => {
 
   const onSaveWorkflow = useCallback(async () => {
     await updateWorkflow(workflowDraft);
-    router.push("/automation");
+    router.push("/dashboard/automation");
   }, [router, workflowDraft]);
+
+  // Create a stable key that changes when the workflow structure changes
+  const providerKey = useMemo(() => {
+    return `${workflowDraft?.id}-${JSON.stringify(workflowDraft?.workflow)}`;
+  }, [workflowDraft?.id, workflowDraft?.workflow]);
+
+  // Ensure workflow actions and edges have proper IDs for keys
+  const processedWorkflow = useMemo(() => {
+    if (!workflowDraft?.workflow) return workflowDraft?.workflow;
+    
+    const processed = { ...workflowDraft.workflow };
+    
+    // If workflow has actions array, ensure each has an ID
+    if (processed.actions && Array.isArray(processed.actions)) {
+      processed.actions = processed.actions.map((action: any, index: number) => ({
+        ...action,
+        id: action.id || `action-${index}-${Date.now()}`,
+      }));
+    }
+    
+    // If workflow has edges array, ensure each has an ID
+    if (processed.edges && Array.isArray(processed.edges)) {
+      processed.edges = processed.edges.map((edge: any, index: number) => ({
+        ...edge,
+        id: edge.id || `edge-${index}-${Date.now()}`,
+      }));
+    }
+    
+    return processed;
+  }, [workflowDraft?.workflow]);
 
   return (
     <div>
@@ -44,7 +74,10 @@ export const AutomationEditor = ({ workflow }: { workflow: Workflow }) => {
               <CardTitle>{workflow.name}</CardTitle>
               <CardDescription>{workflow.description}</CardDescription>
             </div>
-            <Button onClick={onSaveWorkflow}>
+            <Button
+              onClick={onSaveWorkflow}
+              className="bg-blue-600 text-white hover:bg-blue-700"
+            >
               <SaveIcon className="mr-2 h-4 w-4" /> Save changes
             </Button>
           </div>
@@ -52,8 +85,8 @@ export const AutomationEditor = ({ workflow }: { workflow: Workflow }) => {
         <CardContent>
           <div className="h-svh max-h-[500px]">
             <Provider
-              key={workflowDraft?.id}
-              workflow={workflowDraft?.workflow}
+              key={providerKey}
+              workflow={processedWorkflow}
               trigger={{
                 event: {
                   name: workflowDraft.trigger,

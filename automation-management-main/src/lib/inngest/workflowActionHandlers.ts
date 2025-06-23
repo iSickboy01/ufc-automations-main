@@ -40,4 +40,39 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
       });
     },
   },
+
+  {
+    // Call Webhook Action
+    ...actions[2],
+    handler: async ({ event, step, workflowAction }) => {
+      await step.run("call-webhook", async () => {
+        // Simulate webhook call logic
+        // In a real implementation, you would make an HTTP request to the webhook URL
+        
+        console.log("Webhook successfully called");
+        
+        // You could access form data from event.data if needed
+        // console.log("Form data:", event.data);
+        
+        return { success: true, message: "Webhook called successfully" };
+      });
+    },
+  },
+  {
+    // Update Database Action
+    ...actions[3],
+    handler: async ({ event, step, workflowAction }) => {
+      await step.run("update-database", async () => {
+        // Simulate database update logic
+        // In a real implementation, you would interact with your database
+        
+        console.log("Database successfully updated");
+        
+        // You could access form data from event.data if needed
+        // console.log("Form data:", event.data);
+        
+        return { success: true, message: "Database updated successfully" };
+      });
+    },
+  },
 ];

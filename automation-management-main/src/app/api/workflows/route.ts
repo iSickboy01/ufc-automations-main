@@ -5,15 +5,6 @@ export async function GET() {
   try {
     console.log("Creating Supabase client...");
     const supabase = await createClient();
-    
-    console.log("Supabase client type:", typeof supabase);
-    console.log("Supabase client keys:", Object.keys(supabase));
-    console.log("Has from method:", typeof supabase.from);
-    console.log("Supabase client:", supabase);
-
-    if (typeof supabase.from !== 'function') {
-      throw new Error('supabase.from is not a function');
-    }
 
     const { data: workflows, error } = await supabase
       .from("workflows")

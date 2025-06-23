@@ -33,34 +33,50 @@ export const addCorporateTag = async (formId: string, tag: string) => {
   });
 };
 
-// Update workflow configuration (keep this for user automation management)
+// Update workflow configuration 
 export const updateWorkflow = async (workflow: Workflow) => {
   const supabase = await createClient();
-  await supabase
+  const { data, error } = await supabase
     .from("workflows")
     .update({
       workflow: workflow.workflow as unknown as Json,
     })
-    .eq("id", workflow.id);
+    .eq("id", workflow.id)
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to update workflow: ${error.message}`);
+  }
+
+  return data;
 };
 
-// Enable/disable workflows (keep this for user automation management)
-export const toggleWorkflow = async (workflowId:string, enabled: boolean) => {
+// Enable/disable workflows 
+export const toggleWorkflow = async (workflowId: string, enabled: boolean) => {
   const supabase = await createClient();
-  await supabase
+  const { data, error } = await supabase
     .from("workflows")
     .update({
       enabled,
     })
     .eq("id", workflowId)
-    .select("*");
+    .select("*")
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to toggle workflow: ${error.message}`);
+  }
+
+  return data;
 };
 
 // Create a new workflow automation
 export const createWorkflow = async (
   name: string,
   trigger: string,
-  workflowConfig: any
+  _workflowConfig: any, 
+  description?: string
 ) => {
   const supabase = await createClient();
   
@@ -68,9 +84,10 @@ export const createWorkflow = async (
     .from("workflows")
     .insert({
       name,
+      description,
       trigger,
-      workflow: workflowConfig as unknown as Json,
       enabled: true,
+      
     })
     .select("*")
     .single();
@@ -82,16 +99,20 @@ export const createWorkflow = async (
   return data;
 };
 
-// Delete a workflow automation
+// Delete a workflow automation 
 export const deleteWorkflow = async (workflowId: string) => {
   const supabase = await createClient();
-  
-  const { error } = await supabase
+
+  const { data, error } = await supabase
     .from("workflows")
     .delete()
-    .eq("id", workflowId);
+    .eq("id", workflowId)
+    .select("*")
+    .single();
 
   if (error) {
     throw new Error(`Failed to delete workflow: ${error.message}`);
   }
+
+  return data;
 };

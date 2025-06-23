@@ -14,7 +14,7 @@ export default inngest.createFunction(
   // Triggers
   // - When a blog post is set to "review"
   // - When a blog post is published
-  [{ event: "corporate-form.submitted" }, { event: "corporate-tag.added" }],
+  [{ event: "corporate-form.submitted" }, { event: "corporate-tag.added" }, { event: "schedule" }, { event: "webhook" }],
   async ({ event, step }) => {
     // When `run` is called, the loader function is called with access to the event
     await workflowEngine.run({ event, step });

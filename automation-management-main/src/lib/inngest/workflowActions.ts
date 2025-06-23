@@ -14,5 +14,15 @@ export const actions: PublicEngineAction[] = [
     kind: "send_sms",
     name: "Send an SMS",
     description: "Send SMS from template",
-  }
+  },
+  {
+    kind: "call_webhook",
+    name: "Call a Webhook",
+    description: "Call a webhook with JSON payload",
+  },
+  {
+    kind: "update_database",
+    name: "Update Database",
+    description: "Update a record in the database",
+  },
 ];

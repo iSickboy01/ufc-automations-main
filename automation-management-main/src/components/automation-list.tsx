@@ -3,7 +3,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import useSWR from "swr";
 import Link from "next/link";
-import { EditIcon } from "lucide-react";
+import { EditIcon, Plus, Trash2 } from "lucide-react";
 
 import { type Workflow } from "@/lib/supabase/types";
 
@@ -21,9 +21,11 @@ import { Switch } from "@/components/ui/switch";
 
 import { toggleWorkflow } from "@/app/actions";
 import { fetcher } from "@/lib/utils";
+import { CreateWorkflowDialog } from "@/components/automation/create-workflow-dialog";
+import { DeleteWorkflowDialog } from "@/components/automation/delete-workflow-dialog"; 
 
 export const AutomationList = () => {
-  const { data } = useSWR<{ workflows: Workflow[] }>(
+  const { data, mutate } = useSWR<{ workflows: Workflow[] }>(
     "/api/workflows",
     fetcher,
     { refreshInterval: 500 }
@@ -33,6 +35,12 @@ export const AutomationList = () => {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold">Automations</h2>
+        <CreateWorkflowDialog onSuccess={() => mutate()}>
+          <Button className="bg-blue-600 text-white hover:bg-blue-700">
+            <Plus className="mr-2 h-4 w-4" />
+            Create New Workflow
+          </Button>
+        </CreateWorkflowDialog>
       </div>
       <div className="grid gap-6">
         {(data?.workflows || []).map((workflow) => {
@@ -53,19 +61,31 @@ export const AutomationList = () => {
               <CardFooter className="flex justify-between">
                 <div className="flex items-center space-x-2">
                   <Switch
-                    id="airplane-mode"
+                    id={`workflow-${workflow.id}`}
                     checked={workflow.enabled!}
                     onCheckedChange={() =>
                       toggleWorkflow(workflow.id, !workflow.enabled)
                     }
                   />
-                  <Label htmlFor="airplane-mode">Active</Label>
+                  <Label htmlFor={`workflow-${workflow.id}`}>
+                    {workflow.enabled ? "Active" : "Inactive"}
+                  </Label>
                 </div>
-                <Button variant="outline" size="sm" asChild>
-                  <Link href={`/dashboard/automation/${workflow.id}`}>
-                    <EditIcon className="mr-2 h-4 w-4" /> Configure
-                  </Link>
-                </Button>
+                <div className="flex items-center space-x-2">
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href={`/dashboard/automation/${workflow.id}`}>
+                      <EditIcon className="mr-2 h-4 w-4" /> Configure
+                    </Link>
+                  </Button>
+                  <DeleteWorkflowDialog workflowId={workflow.id} onSuccess={mutate}>
+                    <Button
+                      size="sm"
+                      className="bg-red-600 text-white hover:bg-red-700 border-none"
+                    >
+                      <Trash2 className="mr-2 h-4 w-4" /> Delete
+                    </Button>
+                  </DeleteWorkflowDialog>
+                </div>
               </CardFooter>
             </Card>
           );
