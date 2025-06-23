@@ -1,8 +1,7 @@
+
 import { type PublicEngineAction } from "@inngest/workflow-kit";
 
-// Actions
-//     - Send Email
-//     - Send SMS
+
 
 export const actions: PublicEngineAction[] = [
   {

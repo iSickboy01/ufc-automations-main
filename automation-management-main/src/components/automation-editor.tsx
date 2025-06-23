@@ -39,28 +39,47 @@ export const AutomationEditor = ({ workflow }: { workflow: Workflow }) => {
 
   // Ensure workflow actions and edges have proper IDs for keys
   const processedWorkflow = useMemo(() => {
-    if (!workflowDraft?.workflow) return workflowDraft?.workflow;
-    
-    const processed = { ...workflowDraft.workflow };
-    
-    // If workflow has actions array, ensure each has an ID
-    if (processed.actions && Array.isArray(processed.actions)) {
+    // Fallback to a minimal valid workflow structure if missing
+    if (!workflowDraft?.workflow) {
+      return {
+        actions: [],
+        edges: [],
+        trigger: {
+          event: {
+            name: workflowDraft.trigger || "",
+          },
+        },
+      };
+    }
+
+    const processed = { ...(workflowDraft.workflow as any) };
+
+    if (!processed.actions) processed.actions = [];
+    if (!processed.edges) processed.edges = [];
+    if (!("trigger" in processed) || !processed.trigger) {
+      processed.trigger = {
+        event: {
+          name: workflowDraft.trigger || "",
+        },
+      };
+    }
+
+    // Ensure each action and edge has an id
+    if (Array.isArray(processed.actions)) {
       processed.actions = processed.actions.map((action: any, index: number) => ({
         ...action,
         id: action.id || `action-${index}-${Date.now()}`,
       }));
     }
-    
-    // If workflow has edges array, ensure each has an ID
-    if (processed.edges && Array.isArray(processed.edges)) {
+    if (Array.isArray(processed.edges)) {
       processed.edges = processed.edges.map((edge: any, index: number) => ({
         ...edge,
         id: edge.id || `edge-${index}-${Date.now()}`,
       }));
     }
-    
+
     return processed;
-  }, [workflowDraft?.workflow]);
+  }, [workflowDraft?.workflow, workflowDraft?.trigger]);
 
   return (
     <div>
