@@ -1,117 +1,66 @@
-'use server'
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { inngest } from "@/lib/inngest/client";
 
-import { NextResponse } from 'next/server';
-//import { inngest } from '@/lib/inngestClient';
-//import { upsertLead } from '@/lib/jsonStorage'; 
+export async function POST(req: NextRequest) {
+  const supabase = await createClient();
+  const body = await req.json();
 
-interface FormData {
-  firstName: string;
-  lastName: string;
-  email: string;
-  phone: string;
-  address: string;
-  city: string;
-  state: string;
-  postalCode: string;
-}
+  const {
+    firstName,
+    lastName,
+    email,
+    phone,
+    address,
+    city,
+    state,
+    postalCode
+  } = body;
 
-export async function POST(req: Request) {
-  try {
-    const body = await req.json();
-    const { 
-      firstName, 
-      lastName, 
-      email, 
-      phone, 
-      address, 
-      city, 
-      state, 
-      postalCode 
-    }: FormData = body;
+  if (!firstName || !lastName || !email) {
+    return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
+  }
 
-    // Validate required fields
-    const requiredFields = {
-      firstName,
-      lastName,
-      email,
-      phone,
-      address,
+  const fullName = `${firstName} ${lastName}`;
+  const fullAddress = `${address}, ${city}, ${state} ${postalCode}`;
+
+  const { data, error } = await supabase.from("leads").upsert({
+    first_name: firstName,
+    last_name: lastName,
+    full_name: fullName,
+    email,
+    phone,
+    address: {
+      street: address,
       city,
       state,
-      postalCode
-    };
+      postalCode,
+      full: fullAddress
+    },
+    source: "5days-pass-form",
+    submitted_at: new Date().toISOString(),
+    last_activity_at: new Date().toISOString(),
+    status: "new"
+  }, {
+    onConflict: 'email',
+  }).select().single();
 
-    const missingFields = Object.entries(requiredFields)
-      .filter(([_, value]) => !value || value.trim() === '')
-      .map(([key]) => key);
-
-    if (missingFields.length > 0) {
-      return NextResponse.json({ 
-        error: `Missing required fields: ${missingFields.join(', ')}` 
-      }, { status: 400 });
-    }
-
-    // Upsert lead (create new or update existing)
-    // const savedLead = await upsertLead({
-    //   firstName,
-    //   lastName,
-    //   fullName: `${firstName} ${lastName}`,
-    //   email,
-    //   phone,
-    //   address: {
-    //     street: address,
-    //     city,
-    //     state,
-    //     postalCode,
-    //     full: `${address}, ${city}, ${state} ${postalCode}`
-    //   },
-    //   submittedAt: new Date().toISOString(),
-    //   source: 'web-form',
-    //   companyName: '',
-    //   gymLocation: '',
-    //   employeeKey: '',
-    //   jobTitle: '',
-    //   employeeListSize: '',
-    //   hasPassword: true,
-    //   companyAddress: {
-    //     street: '',
-    //     city: '',
-    //     state: '',
-    //     postalCode: '',
-    //     full: ''
-    // },  
-    // });
-
-
-   
-    // await inngest.send({
-    //   name: 'app/lead.submitted',
-    //   data: {
-    //     leadId: savedLead.id, 
-    //     firstName,
-    //     lastName,
-    //     fullName: `${firstName} ${lastName}`,
-    //     email,
-    //     phone,
-    //     address: {
-    //       street: address,
-    //       city,
-    //       state,
-    //       postalCode,
-    //       full: `${address}, ${city}, ${state} ${postalCode}`
-    //     },
-    //     submittedAt: savedLead.submittedAt,
-    //   },
-    // });
-
-    return NextResponse.json({ 
-      message: 'Contact information submitted successfully',
-      //leadId: savedLead.id
-    });
-  } catch (error) {
-    console.error('Error processing form submission:', error);
-    return NextResponse.json({ 
-      error: 'Internal server error' 
-    }, { status: 500 });
+  if (error) {
+    console.error("Supabase error:", error.message);
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
+
+  // 🔔 Send event to Inngest
+  await inngest.send({
+    name: "5days-pass.submitted",
+    data: {
+      leadId: data.id,
+      email: data.email,
+      fullName: data.full_name,
+      submittedAt: data.submitted_at,
+      source: "5days-pass-form"
+    }
+  });
+
+  return NextResponse.json({ success: true, leadId: data.id });
 }

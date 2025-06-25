@@ -32,34 +32,29 @@ interface CreateWorkflowDialogProps {
   onSuccess?: () => void;
 }
 
+const FORM_OPTIONS = [
+  { value: "employee_tag_form", label: "Employee tag form" },
+  { value: "employee_info_form", label: "Employee Info form" },
+  { value: "recover_employee_key_form", label: "Recover Employee key form" },
+  { value: "5days-pass", label: "5 days pass form" },
+  { value: "corporate_wellness_form", label: "Corporate wellness form" },
+  { value: "decision_makers_form", label: "Decision Makers form" },
+];
+
 export function CreateWorkflowDialog({ children, onSuccess }: CreateWorkflowDialogProps) {
   const [open, setOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    triggerType: "",
     trigger: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Generic options for demonstration
-  const FORM_OPTIONS = [
-    { value: "form_a", label: "Form A" },
-    { value: "form_b", label: "Form B" },
-    { value: "form_c", label: "Form C" },
-  ];
-  const TAG_OPTIONS = [
-    { value: "tag_x", label: "Tag X" },
-    { value: "tag_y", label: "Tag Y" },
-    { value: "tag_z", label: "Tag Z" },
-  ];
-
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
     if (!formData.name.trim()) newErrors.name = "Name is required";
-    if (!formData.triggerType) newErrors.triggerType = "Trigger type is required";
-    if (!formData.trigger) newErrors.trigger = "Please select a form or tag";
+    if (!formData.trigger) newErrors.trigger = "Please select a form";
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -70,12 +65,7 @@ export function CreateWorkflowDialog({ children, onSuccess }: CreateWorkflowDial
     setIsLoading(true);
     try {
       // Compose trigger string for backend
-      let trigger = "";
-      if (formData.triggerType === "form_submission") {
-        trigger = `form.submitted.${formData.trigger}`;
-      } else if (formData.triggerType === "tag_change") {
-        trigger = `tag.changed.${formData.trigger}`;
-      }
+      const trigger = `${formData.trigger}.submitted`;
       const workflowConfig = {
         trigger: {
           type: trigger,
@@ -84,7 +74,7 @@ export function CreateWorkflowDialog({ children, onSuccess }: CreateWorkflowDial
       };
       await createWorkflow(formData.name, trigger, workflowConfig, formData.description);
       // Reset form
-      setFormData({ name: "", description: "", triggerType: "", trigger: "" });
+      setFormData({ name: "", description: "", trigger: "" });
       setErrors({});
       setOpen(false);
       onSuccess?.();
@@ -106,7 +96,7 @@ export function CreateWorkflowDialog({ children, onSuccess }: CreateWorkflowDial
         <DialogHeader>
           <DialogTitle>Create New Workflow</DialogTitle>
           <DialogDescription>
-            Configure a new automation workflow with triggers.
+            Configure a new automation workflow with a form submission trigger.
           </DialogDescription>
         </DialogHeader>
         <Card>
@@ -140,69 +130,26 @@ export function CreateWorkflowDialog({ children, onSuccess }: CreateWorkflowDial
               </div>
 
               <div className="space-y-2">
-                <Label>Trigger *</Label>
+                <Label>Select Form *</Label>
                 <Select
-                  value={formData.triggerType}
+                  value={formData.trigger}
                   onValueChange={(value) =>
-                    setFormData({ ...formData, triggerType: value, trigger: "" })
+                    setFormData({ ...formData, trigger: value })
                   }
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select trigger type..." />
+                    <SelectValue placeholder="Select a form..." />
                   </SelectTrigger>
                   <SelectContent className="bg-white shadow-lg">
-                    <SelectItem value="form_submission">Form submission</SelectItem>
-                    <SelectItem value="tag_change">Tag Added/Removed</SelectItem>
+                    {FORM_OPTIONS.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
-                {errors.triggerType && <p className="text-sm text-red-500">{errors.triggerType}</p>}
+                {errors.trigger && <p className="text-sm text-red-500">{errors.trigger}</p>}
               </div>
-              {formData.triggerType === "form_submission" && (
-                <div className="space-y-2">
-                  <Label>Select Form *</Label>
-                  <Select
-                    value={formData.trigger}
-                    onValueChange={(value) =>
-                      setFormData({ ...formData, trigger: value })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a form..." />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white shadow-lg">
-                      {FORM_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {errors.trigger && <p className="text-sm text-red-500">{errors.trigger}</p>}
-                </div>
-              )}
-              {formData.triggerType === "tag_change" && (
-                <div className="space-y-2">
-                  <Label>Select Tag *</Label>
-                  <Select
-                    value={formData.trigger}
-                    onValueChange={(value) =>
-                      setFormData({ ...formData, trigger: value })
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a tag..." />
-                    </SelectTrigger>
-                    <SelectContent className="bg-white shadow-lg">
-                      {TAG_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  {errors.trigger && <p className="text-sm text-red-500">{errors.trigger}</p>}
-                </div>
-              )}
               <DialogFooter>
                 <Button
                   type="button"
