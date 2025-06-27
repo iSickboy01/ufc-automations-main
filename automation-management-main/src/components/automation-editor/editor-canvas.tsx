@@ -1,5 +1,6 @@
 // components/EditorCanvas.tsx
 "use client";
+import { DefaultEdgeWithLabel } from "@/components/automation-editor/dafault-edge-with-label";
 import { useWorkflow } from "@/components/automation-editor/workflow-provider";
 import React, { useCallback, useEffect, useRef } from "react";
 import ReactFlow, {
@@ -27,6 +28,10 @@ interface EditorCanvasProps {
   initialEdges?: Edge[];
   onChange?: (nodes: Node[], edges: Edge[]) => void;
 }
+
+const edgeTypes = {
+  default: DefaultEdgeWithLabel,
+};
 
 function deepEqual(a: any, b: any) {
   return JSON.stringify(a) === JSON.stringify(b);
@@ -91,16 +96,52 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
 
   const onConnect: OnConnect = useCallback(
     (connection: Connection) => {
-      const newEdge = {
-        ...connection,
+      const { source, target, sourceHandle, targetHandle } = connection;
+
+      if (!source || !target) return;
+
+      const sourceNode = nodes.find((n) => n.id === source);
+
+      // Handle If/Else node connections with proper conditional edges
+      if (sourceNode?.data?.kind === "custom:if") {
+        // Determine if this should be a True or False branch based on user choice
+        // For now, we'll create a modal or use sourceHandle to determine the branch
+        const branchType = sourceHandle === "true" ? "if" : "else";
+        const label = sourceHandle === "true" ? "True" : "False";
+
+        const conditionalEdge: Edge = {
+          id: `edge-${source}-${target}-${Date.now()}`,
+          source,
+          target,
+          type: "default",
+          label,
+          data: {
+            conditional: {
+              type: branchType,
+              ref: `!ref($.actions.${source}.outputs.result)`,
+            },
+          },
+          markerEnd: { type: MarkerType.ArrowClosed },
+        };
+
+        setEdges((eds) => addEdge(conditionalEdge, eds));
+        return;
+      }
+
+      // Normal edge for all other cases
+      const newEdge: Edge = {
+        id: `edge-${source}-${target}-${Date.now()}`,
+        source,
+        target,
+        sourceHandle,
+        targetHandle,
         type: "default",
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-        },
+        markerEnd: { type: MarkerType.ArrowClosed },
       };
+
       setEdges((eds) => addEdge(newEdge, eds));
     },
-    [setEdges]
+    [nodes, setEdges]
   );
 
   const handleNodeClick = useCallback(
@@ -116,6 +157,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
       <ReactFlow
         nodes={nodes}
         edges={edges}
+        edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         onConnect={onConnect}

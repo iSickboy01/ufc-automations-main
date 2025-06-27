@@ -91,33 +91,45 @@ export const actions: EnhancedAction[] = [
     }
   },
 
-  // Logic Actions
-  {
-    kind: "conditional",
-    name: "If/Then/Else",
-    description: "Execute actions based on conditions",
-    category: "logic",
-    icon: "split",
-    supportsConditionals: false, // This IS the conditional
-    configSchema: {
-      type: "object",
-      properties: {
-        condition: { 
-          type: "string", 
-          title: "Condition",
-          description: "JavaScript expression that evaluates to true/false"
-        },
-        operator: {
-          type: "string",
-          enum: ["equals", "not_equals", "greater_than", "less_than", "contains", "starts_with", "custom"],
-          title: "Operator"
-        },
-        value: { type: "string", title: "Value to Compare" },
-        field: { type: "string", title: "Field to Check" }
-      },
-      required: ["condition"]
-    }
+// Custom Logic Actions
+{
+  kind: "custom:if",  
+  name: "If / Else Branch",
+  description: "Branch workflow based on a JSON-Logic condition",
+  category: "logic",
+  icon: "split",
+  supportsConditionals: false,
+  configSchema: {
+    type: "object",
+    properties: {
+      condition: {
+        type: "object",
+        title: "Condition",
+        description: "JSON Logic rule. Example: {\"==\": [\"!ref($.event.data.age)\", 18]}"
+      }
+    },
+    required: ["condition"]
   },
+  edges: {
+    allowAdd: false,
+    edges: [
+      {
+        name: "True",
+        conditional: {
+          type: "if",
+          ref: "!ref($.output.result)"
+        }
+      },
+      {
+        name: "False",
+        conditional: {
+          type: "else",
+          ref: "!ref($.output.result)"
+        }
+      }
+    ]
+  }
+},
   {
     kind: "delay",
     name: "Wait/Delay",

@@ -56,14 +56,28 @@ export default function AutomationEditorLayout({ workflow }: AutomationEditorLay
       })),
     ];
 
-    const initialEdges: Edge[] = edges.map((edge, idx) => ({
-      id: `edge-${idx}-${Date.now()}`,
-      source: edge.from,
-      target: edge.to,
-      type: "default",
-      label: edge.conditional?.type ? edge.conditional.type : undefined,
-      data: edge.conditional ? { conditional: edge.conditional } : undefined,
-    }));
+    const initialEdges: Edge[] = edges.map((edge, idx) => {
+      const conditional = edge.conditional;
+    
+      let label: string | undefined;
+    
+      if (conditional?.type === "if") {
+        label = "True";
+      } else if (conditional?.type === "else") {
+        label = "False";
+      } else if (conditional?.type === "match") {
+        label = `Match: ${conditional.value}`;
+      }
+    
+      return {
+        id: `edge-${idx}-${Date.now()}`,
+        source: edge.from,
+        target: edge.to,
+        type: "default",
+        label,
+        data: conditional ? { conditional } : undefined,
+      };
+    });    
 
     return { initialNodes, initialEdges };
   }, [workflow.workflow]);

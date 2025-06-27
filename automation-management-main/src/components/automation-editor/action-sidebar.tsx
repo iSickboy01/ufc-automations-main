@@ -70,12 +70,24 @@ export default function ActionSidebar({ actions }: ActionSidebarProps) {
 
     // auto-link to last node or trigger
     const lastNode = [...nodes].reverse().find((n) => n.id !== "$source");
+    const isIfElse = selectedAction.kind === "custom:if"; // Add other logic later if needed
+
     const edge = {
       id: `edge-${lastNode?.id || "source"}-${id}`,
       source: lastNode?.id || "$source",
       target: id,
       type: "default",
+      ...(isIfElse && {
+        data: {
+          conditional: {
+            type: "if",
+            ref: "!ref($.output.result)", // You could make this dynamic later
+          },
+        },
+        label: "if",
+      }),
     };
+    
     setEdges((prev) => [...prev, edge]);
 
     // reset
