@@ -1,8 +1,9 @@
-'use server'
+'use server';
 
 import { NextResponse } from 'next/server';
-// import { inngest } from '@/lib/inngestClient';
-// import { upsertLead } from '@/lib/jsonStorage'; 
+import { createClient } from '@/lib/supabase/server';
+import { inngest } from '@/lib/inngest/client';
+
 
 interface FormData {
   firstName: string;
@@ -22,24 +23,25 @@ interface FormData {
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const { 
-      firstName, 
-      lastName, 
-      email, 
+    const supabase = await createClient();
+    const body: FormData = await req.json();
+
+    const {
+      firstName,
+      lastName,
+      email,
       password,
-      phone, 
+      phone,
       companyName,
       jobTitle,
       gymLocation,
       employeeListSize,
-      companyAddress, 
-      city, 
-      state, 
-      postalCode 
-    }: FormData = body;
+      companyAddress,
+      city,
+      state,
+      postalCode
+    } = body;
 
-    // Validate required fields
     const requiredFields = {
       firstName,
       lastName,
@@ -50,10 +52,10 @@ export async function POST(req: Request) {
       jobTitle,
       gymLocation,
       employeeListSize,
+      companyAddress,
       city,
       state,
       postalCode,
-      companyAddress,
     };
 
     const missingFields = Object.entries(requiredFields)
@@ -61,81 +63,97 @@ export async function POST(req: Request) {
       .map(([key]) => key);
 
     if (missingFields.length > 0) {
-      return NextResponse.json({ 
-        error: `Missing required fields: ${missingFields.join(', ')}` 
-      }, { status: 400 });
+      return NextResponse.json(
+        { error: `Missing required fields: ${missingFields.join(', ')}` },
+        { status: 400 }
+      );
     }
 
+    const submittedAt = new Date().toISOString();
+    const fullName = `${firstName} ${lastName}`;
+  
 
-    // Upsert lead (create new or update existing)
-    // const savedLead = await upsertLead({
-    //   firstName,
-    //   lastName,
-    //   fullName: `${firstName} ${lastName}`,
-    //   email,
-    //   phone,
-    //   address: {
-    //     street: '',
-    //     city: '',
-    //     state: '',
-    //     postalCode: '',
-    //     full: ''
-    //   },
-    //   companyAddress: {
-    //     street: companyAddress,
-    //     city,
-    //     state,
-    //     postalCode,
-    //     full: `${companyAddress}, ${city}, ${state} ${postalCode}`
-    //   },
-    //   submittedAt: new Date().toISOString(),
-    //   source: 'decision-maker-form',
-    //   companyName,
-    //   jobTitle,
-    //   gymLocation,
-    //   employeeListSize,
-    //   employeeKey: '',
-    //   hasPassword: true 
-    // });
+    const address = {
+      street: '',
+      city,
+      state,
+      postalCode,
+      full: `${city}, ${state} ${postalCode}`
+    };
 
-    // // Send Inngest event
-    // await inngest.send({
-    //   name: 'app/decision-maker.registered',
-    //   data: {
-    //     leadId: savedLead.id, 
-    //     firstName,
-    //     lastName,
-    //     fullName: `${firstName} ${lastName}`,
-    //     email,
-    //     phone,
-    //     companyName,
-    //     employeeKey: '',
-    //     jobTitle,
-    //     gymLocation,
-    //     employeeListSize,
-    //     companyAddress,
-    //     submittedAt: savedLead.submittedAt,
-    //   },
-    // });
+    const companyFullAddress = {
+      street: companyAddress,
+      city,
+      state,
+      postalCode,
+      full: `${companyAddress}, ${city}, ${state} ${postalCode}`
+    };
 
-    return NextResponse.json({ 
+    const { data: lead, error } = await supabase
+      .from('leads')
+      .upsert({
+        first_name: firstName,
+        last_name: lastName,
+        full_name: fullName,
+        email,
+        phone,
+        address,
+        company_address: companyFullAddress,
+        company_name: companyName,
+        job_title: jobTitle,
+        gym_location: gymLocation,
+        employee_list_size: employeeListSize,
+        submitted_at: submittedAt,
+        last_activity_at: submittedAt,
+        source: 'decision-maker-form',
+        status: 'new',
+        has_password: true,
+      })
+      .select('*')
+      .single();
+
+    if (error) {
+      console.error('Supabase insert error:', error);
+      return NextResponse.json({ error: 'Database error' }, { status: 500 });
+    }
+
+    await inngest.send({
+      name: 'decision_makers_form.submitted',
+      data: {
+        leadId: lead.id,
+        firstName,
+        lastName,
+        fullName,
+        email,
+        phone,
+        companyName,
+        employeeKey: '',
+        jobTitle,
+        gymLocation,
+        employeeListSize,
+        companyAddress: companyFullAddress.full,
+        submittedAt,
+      },
+    });
+
+    const monthsFree =
+      employeeListSize.includes('6-49') ? 1 :
+      employeeListSize.includes('50-99') ? 2 :
+      employeeListSize.includes('100-249') ? 3 :
+      employeeListSize.includes('250-499') ? 4 :
+      employeeListSize.includes('500-999') ? 5 :
+      employeeListSize.includes('1000-1999') ? 6 :
+      employeeListSize.includes('2000-2999') ? 7 :
+      employeeListSize.includes('3000-3999') ? 8 :
+      employeeListSize.includes('4000-4999') ? 9 :
+      employeeListSize.includes('5000+') ? 12 : 0;
+
+    return NextResponse.json({
       message: 'Decision maker registration completed successfully',
-      //leadId: savedLead.id,
-      freeMonths: employeeListSize.includes('6-49') ? 1 :
-                  employeeListSize.includes('50-99') ? 2 :
-                  employeeListSize.includes('100-249') ? 3 :
-                  employeeListSize.includes('250-499') ? 4 :
-                  employeeListSize.includes('500-999') ? 5 :
-                  employeeListSize.includes('1000-1999') ? 6 :
-                  employeeListSize.includes('2000-2999') ? 7 :
-                  employeeListSize.includes('3000-3999') ? 8 :
-                  employeeListSize.includes('4000-4999') ? 9 :
-                  employeeListSize.includes('5000+') ? 12 : 0
+      freeMonths: monthsFree,
     });
   } catch (error) {
     console.error('Error processing decision maker registration:', error);
-    return NextResponse.json({ 
-      error: 'Internal server error' 
-    }, { status: 500 });
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -38,10 +38,12 @@ const workflowEngine = new Engine({
 export default inngest.createFunction(
   { id: "corporate-forms-workflow" },
   [
-    { event: "corporate-form.submitted" },
+    { event: "corporate_wellness_form.submitted" },
     { event: "5days-pass.submitted" },
-    { event: "schedule" },
-    { event: "webhook" },
+    { event: "decision_makers_form.submitted" },
+    { event: "employee_tag_form.submitted" },
+    { event: "employee_info_form.submitted" },
+    { event: "recover_employee_key_form.submitted" },
   ],
   async ({ event, step }) => {
     console.log("=== WORKFLOW EXECUTION START ===");

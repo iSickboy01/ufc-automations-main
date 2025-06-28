@@ -1,74 +1,60 @@
-import { NextRequest, NextResponse } from 'next/server';
-// import { inngest } from '@/lib/inngestClient';
-// import { readJsonData, writeJsonData } from '@/lib/jsonStorage';
+import { NextResponse } from 'next/server';
+import { createClient } from '@/lib/supabase/server';
+import { inngest } from '@/lib/inngest/client';
 
-export async function POST(request: NextRequest) {
+export async function POST() {
+  const supabase = await createClient();
+
   try {
-    // // Read all leads from the database
-    // const data = await readJsonData();
-    
-    // if (!data.leads || data.leads.length === 0) {
-    //   return NextResponse.json(
-    //     { error: 'No leads found in database' },
-    //     { status: 404 }
-    //   );
-    // }
+    // Fetch all leads
+    const { data: leads, error } = await supabase.from('leads').select('id, tags');
+    if (error) throw error;
 
-    // const tagsToAdd = ['vemployee', 'employee-added'];
-    // const updatedLeads = [];
-    // let leadsModified = 0;
+    if (!leads || leads.length === 0) {
+      return NextResponse.json({ error: 'No leads found' }, { status: 404 });
+    }
 
-    
-    // for (let i = 0; i < data.leads.length; i++) {
-    //   const lead = data.leads[i];
-    //   const originalTagCount = lead.tags.length;
-      
-      
-    //   const updatedTags = [...new Set([...lead.tags, ...tagsToAdd])];
-      
-    //   if (updatedTags.length > originalTagCount) {
-    //     data.leads[i].tags = updatedTags;
-    //     data.leads[i].lastActivityAt = new Date().toISOString();
-    //   }
-      
-    //   updatedLeads.push({
-    //     id: lead.id,
-    //     email: lead.email,
-    //     tags: data.leads[i].tags
-    //   });
-    // }
+    const tagsToAdd = ['vemployee', 'employee-added'];
+    let leadsModified = 0;
 
-    // // Save the updated data
-    // await writeJsonData(data);
+    // Go through each lead and update tags if needed
+    for (const lead of leads) {
+      const currentTags: string[] = lead.tags || [];
+      const newTags = Array.from(new Set([...currentTags, ...tagsToAdd]));
 
-   
-    // await inngest.send({
-    //   name: 'employee/bulk-tags-processed',
-    //   data: {
-    //     timestamp: new Date().toISOString(),
-    //     totalLeads: data.leads.length,
-    //     leadsModified: leadsModified,
-    //     addedTags: tagsToAdd,
-    //     leadIds: updatedLeads.map(lead => lead.id)
-    //   }
-    // });
+      // If tags changed, update this lead
+      if (newTags.length !== currentTags.length) {
+        const { error: updateError } = await supabase
+          .from('leads')
+          .update({ tags: newTags, last_activity_at: new Date().toISOString() })
+          .eq('id', lead.id);
+
+        if (!updateError) leadsModified++;
+      }
+    }
+
+  
+     await inngest.send({
+       name: 'employee_tag_form.submitted',
+       data: {
+         timestamp: new Date().toISOString(),
+        totalLeads: leads.length,
+         leadsModified,
+        addedTags: tagsToAdd,
+        leadIds: leads.map(l => l.id)
+       }
+     });
 
     return NextResponse.json({
       success: true,
-      message: `Employee tags processed successfully for all leads`,
-      // totalLeads: data.leads.length,
-      // leadsModified: leadsModified,
-      // leadsAlreadyHadTags: data.leads.length - leadsModified,
-      // addedTags: tagsToAdd,
-      // updatedLeads: updatedLeads
+      message: `Processed tags for ${leadsModified} lead(s).`,
+      totalLeads: leads.length,
+      leadsModified,
+      addedTags: tagsToAdd,
     });
 
   } catch (error) {
     console.error('Error processing bulk employee tags:', error);
-    
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

@@ -1,62 +1,50 @@
 import { NextRequest, NextResponse } from 'next/server';
-// import { inngest } from '@/lib/inngestClient';
-// import { readJsonData } from '@/lib/jsonStorage';
+import { createClient } from '@/lib/supabase/server';
+import { inngest } from '@/lib/inngest/client';
 
 export async function POST(request: NextRequest) {
+  const supabase = await createClient();
+
   try {
     const { email } = await request.json();
 
-    if (!email) {
+    if (!email || typeof email !== 'string') {
       return NextResponse.json(
         { error: 'Email is required' },
         { status: 400 }
       );
     }
 
-    
-    // const data = await readJsonData();
-    
-    
-    // let emailExists = false;
-    // let leadData = null;
-    
-    // if (data.leads && data.leads.length > 0) {
-    //   const foundLead = data.leads.find(lead => 
-    //     lead.email.toLowerCase() === email.toLowerCase()
-    //   );
-      
-    //   if (foundLead) {
-    //     emailExists = true;
-    //     leadData = {
-    //       id: foundLead.id,
-    //       email: foundLead.email,
-    //       tags: foundLead.tags,
-    //     };
-    //   }
-    // }
+    const { data: lead, error } = await supabase
+      .from('leads')
+      .select('id, email, tags')
+      .ilike('email', email)
+      .single();
 
-    // // Send to Inngest workflow 
-    // await inngest.send({
-    //   name: 'email/process-notification',
-    //   data: {
-    //     email: email,
-    //     emailExists: emailExists,
-    //     leadData: leadData,
-    //     timestamp: new Date().toISOString(),
-    //   }
-    // });
+    const emailExists = !!lead;
+    const leadData = emailExists ? lead : null;
+
+     // Send to Inngest workflow
+     await inngest.send({
+      name: 'recover_employee_key_form.submitted',
+       data: {
+         email,
+         emailExists,
+         leadData,
+         timestamp: new Date().toISOString(),
+       },
+     });
 
     return NextResponse.json({
       success: true,
       message: 'Email processed and sent to workflow',
-      //emailExists: emailExists,
-      email: email,
-      //...(leadData && { leadData })
+      emailExists,
+      ...(leadData ? { leadData } : {})
     });
 
   } catch (error) {
     console.error('Error processing email check:', error);
-    
+
     return NextResponse.json(
       { error: 'Internal server error' },
       { status: 500 }
