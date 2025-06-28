@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "shadcn": "shadcn",
     "seed": "ts-node -P tsconfig.seed.json prisma/seed.ts",
     "dev": "next dev",
     "build": "next build",
@@ -78,6 +79,7 @@
     "eslint": "^9.29.0",
     "eslint-config-next": "15.2.4",
     "postcss": "^8.5.6",
+    "shadcn": "^2.7.0",
     "supabase": "^2.26.9",
     "tailwindcss": "^3.4.17",
     "ts-node": "^10.9.2",

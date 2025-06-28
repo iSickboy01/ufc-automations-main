@@ -69,14 +69,14 @@ export const customIfElseAction: EngineAction = {
         conditional: { 
           type: "if", 
           // This should match the pattern used in the builtin version
-          ref: "!ref($.result)" 
+          ref: "!ref($.output.result)" 
         },
       },
       {
         name: "False",
         conditional: { 
           type: "else", 
-          ref: "!ref($.result)" 
+          ref: "!ref($.output.result)"
         },
       },
     ],

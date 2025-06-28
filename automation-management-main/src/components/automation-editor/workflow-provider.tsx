@@ -1,6 +1,6 @@
-// components/editor/WorkflowProvider.tsx
+// components/automation-editor/workflow-provider.tsx
 "use client";
-import React, { createContext, useContext, useState, ReactNode } from "react";
+import React, { createContext, useContext, useState, ReactNode, useEffect } from "react";
 import type { Node, Edge } from "reactflow";
 
 export interface WorkflowState {
@@ -10,6 +10,8 @@ export interface WorkflowState {
   setNodes: React.Dispatch<React.SetStateAction<Node[]>>;
   setEdges: React.Dispatch<React.SetStateAction<Edge[]>>;
   setSelectedNodeId: (id: string | null) => void;
+  initializeWorkflow: (initialNodes: Node[], initialEdges: Edge[]) => void;
+  resetWorkflow: () => void;
 }
 
 const WorkflowContext = createContext<WorkflowState | null>(null);
@@ -23,22 +25,55 @@ export const useWorkflow = () => {
 // Alias for clarity when accessing full workflow state (recommended for saving)
 export const useWorkflowState = useWorkflow;
 
-export const WorkflowProvider = ({ children }: { children: ReactNode }) => {
-  const [nodes, setNodes] = useState<Node[]>([]);
-  const [edges, setEdges] = useState<Edge[]>([]);
+interface WorkflowProviderProps {
+  children: ReactNode;
+  initialNodes?: Node[];
+  initialEdges?: Edge[];
+}
+
+export const WorkflowProvider = ({ 
+  children, 
+  initialNodes = [], 
+  initialEdges = [] 
+}: WorkflowProviderProps) => {
+  const [nodes, setNodes] = useState<Node[]>(initialNodes);
+  const [edges, setEdges] = useState<Edge[]>(initialEdges);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
+  // Initialize workflow with data (useful for loading existing workflows)
+  const initializeWorkflow = (newNodes: Node[], newEdges: Edge[]) => {
+    setNodes(newNodes);
+    setEdges(newEdges);
+    setSelectedNodeId(null);
+  };
+
+  // Reset workflow to empty state
+  const resetWorkflow = () => {
+    setNodes([]);
+    setEdges([]);
+    setSelectedNodeId(null);
+  };
+
+  // Initialize on mount if initial data is provided
+  useEffect(() => {
+    if (initialNodes.length > 0 || initialEdges.length > 0) {
+      initializeWorkflow(initialNodes, initialEdges);
+    }
+  }, [initialNodes, initialEdges]);
+
+  const value: WorkflowState = {
+    nodes,
+    edges,
+    selectedNodeId,
+    setNodes,
+    setEdges,
+    setSelectedNodeId,
+    initializeWorkflow,
+    resetWorkflow,
+  };
+
   return (
-    <WorkflowContext.Provider
-      value={{
-        nodes,
-        edges,
-        selectedNodeId,
-        setNodes,
-        setEdges,
-        setSelectedNodeId,
-      }}
-    >
+    <WorkflowContext.Provider value={value}>
       {children}
     </WorkflowContext.Provider>
   );
