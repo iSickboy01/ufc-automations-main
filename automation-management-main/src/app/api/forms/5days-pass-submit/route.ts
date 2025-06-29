@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 
-  // 🔔 Send event to Inngest
+  //  Send event to Inngest
   await inngest.send({
     name: "5days-pass.submitted",
     data: {

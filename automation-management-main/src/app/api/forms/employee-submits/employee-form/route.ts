@@ -38,10 +38,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // Generate unique employee key
-    const employeeKey = 'v' + Math.floor(10000000 + Math.random() * 90000000).toString();
-
-    // Upsert lead
+    // Upsert lead - ONLY the basic form data, no employee_key here
     const fullName = `${firstName} ${lastName}`;
     const submittedAt = new Date().toISOString();
 
@@ -54,7 +51,7 @@ export async function POST(req: Request) {
     let leadId: string | undefined;
 
     if (existingLead?.id) {
-      // Update existing lead
+      // Update existing lead - only form fields
       const { error: updateError } = await supabase
         .from('leads')
         .update({
@@ -64,8 +61,6 @@ export async function POST(req: Request) {
           phone,
           company_name: companyName,
           gym_location: gymLocation,
-          employee_key: employeeKey,
-          has_password: true,
           source: 'web-form',
           last_activity_at: submittedAt,
           updated_at: submittedAt,
@@ -76,7 +71,7 @@ export async function POST(req: Request) {
       leadId = existingLead.id;
 
     } else {
-      // Insert new lead
+      // Insert new lead - only form fields
       const { data: newLead, error: insertError } = await supabase
         .from('leads')
         .insert([
@@ -88,9 +83,7 @@ export async function POST(req: Request) {
             phone,
             company_name: companyName,
             gym_location: gymLocation,
-            employee_key: employeeKey,
-            has_password: true,
-            source: 'web-form',
+            source: 'employee-form',
             submitted_at: submittedAt,
             last_activity_at: submittedAt,
             status: 'new',
@@ -105,27 +98,25 @@ export async function POST(req: Request) {
       leadId = newLead.id;
     }
 
-
-     await inngest.send({
-       name: 'employee_info_form.submitted',
-       data: {
+    // Send event to Inngest - let the workflow handle employee_key generation and field updates
+    await inngest.send({
+      name: 'employee_info_form.submitted',
+      data: {
         leadId,
-         firstName,
-         lastName,
-         email,
-         phone,
+        firstName,
+        lastName,
+        email,
+        phone,
         companyName,
         gymLocation,
-        employeeKey,
-         submittedAt,
+        submittedAt,
       },
-     });
+    });
 
     return NextResponse.json(
       {
         success: true,
-        message: 'Lead submitted successfully',
-        employeeKey,
+        message: 'Lead submitted successfully. Processing additional fields...',
         leadId,
       },
       { status: 200 }

@@ -1,5 +1,5 @@
 "use client";
-
+import { Plus, Trash2 } from "lucide-react";
 import React, { useMemo, useState, useEffect } from "react";
 import { useWorkflow } from "@/components/automation-editor/workflow-provider";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,8 @@ export default function NodeConfigSidebar() {
 
   const [emailTemplates, setEmailTemplates] = useState<EmailTemplate[]>([]);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [leadColumns, setLeadColumns] = useState<string[]>([]);
+  const [loadingColumns, setLoadingColumns] = useState(false);
 
   const selectedNode = useMemo(
     () => nodes.find((n) => n.id === selectedNodeId),
@@ -54,6 +56,43 @@ export default function NodeConfigSidebar() {
 
     fetchTemplates();
   }, []);
+
+  useEffect(() => {
+    const fetchLeadColumns = async () => {
+      if (selectedNode?.data?.kind !== "update_lead_fields") return;
+      
+      setLoadingColumns(true);
+      try {
+        const supabase = createClient();
+        
+        // Get the table structure to get column names
+        const { data, error } = await supabase
+          .from('leads')
+          .select('*')
+          .limit(0);
+        
+        if (error) {
+          console.error('Error fetching lead columns:', error);
+          return;
+        }
+        
+        // Common lead columns (you can customize this list)
+        const commonColumns = [
+          'first_name', 'last_name', 'full_name', 'email', 'phone',
+          'company_name', 'gym_location', 'employee_key', 'has_password',
+          'status', 'source', 'notes', 'address', 'company_address'
+        ];
+        
+        setLeadColumns(commonColumns);
+      } catch (error) {
+        console.error('Error fetching lead columns:', error);
+      } finally {
+        setLoadingColumns(false);
+      }
+    };
+  
+    fetchLeadColumns();
+  }, [selectedNode?.data?.kind]);
 
   const handleInputChange = (key: string, value: any) => {
     if (!selectedNode) return;
@@ -147,8 +186,173 @@ export default function NodeConfigSidebar() {
     );
   };
 
+  const handleAddField = () => {
+    if (!selectedNode) return;
+    
+    const currentFields = selectedNode.data?.inputs?.fields || [];
+    const newField = { column: '', value: '' };
+    
+    handleInputChange('fields', [...currentFields, newField]);
+  };
+  
+  const handleRemoveField = (index: number) => {
+    if (!selectedNode) return;
+    
+    const currentFields = selectedNode.data?.inputs?.fields || [];
+    const updatedFields = currentFields.filter((_: any, i: number) => i !== index);
+    
+    handleInputChange('fields', updatedFields);
+  };
+  
+  const handleFieldChange = (index: number, key: 'column' | 'value', value: string) => {
+    if (!selectedNode) return;
+    
+    const currentFields = [...(selectedNode.data?.inputs?.fields || [])];
+    if (!currentFields[index]) {
+      currentFields[index] = { column: '', value: '' };
+    }
+    
+    currentFields[index][key] = value;
+    handleInputChange('fields', currentFields);
+  };
+
+  // Get configuration fields based on action kind
+  const getConfigurationFields = (actionKind: string, currentInputs: any = {}) => {
+    const fields: Record<string, any> = {};
+
+    switch (actionKind) {
+      case "send_email":
+        return {
+          to: currentInputs.to || "",
+          subject: currentInputs.subject || "",
+          template: currentInputs.template || "",
+          ...currentInputs
+        };
+
+      case "send_sms":
+        return {
+          to: currentInputs.to || "",
+          message: currentInputs.message || "",
+          ...currentInputs
+        };
+
+      case "call_webhook":
+        return {
+          url: currentInputs.url || "",
+          method: currentInputs.method || "POST",
+          payload: currentInputs.payload || {},
+          ...currentInputs
+        };
+
+      case "update_lead_fields":
+        return {
+          leadId: currentInputs.leadId || "",
+          fields: currentInputs.fields || [],
+          ...currentInputs
+        };
+
+      case "generate_random_number":
+        return {
+          min: currentInputs.min || 1,
+          max: currentInputs.max || 100,
+          prefix: currentInputs.prefix || "",
+          ...currentInputs
+        };
+
+      case "custom:if":
+        return {
+          condition: currentInputs.condition || { "==": [1, 1] },
+          ...currentInputs
+        };
+
+      case "delay":
+        return {
+          duration: currentInputs.duration || 1,
+          unit: currentInputs.unit || "minutes",
+          ...currentInputs
+        };
+
+      case "transform_data":
+        return {
+          script: currentInputs.script || "",
+          inputData: currentInputs.inputData || "",
+          outputPath: currentInputs.outputPath || "",
+          ...currentInputs
+        };
+
+      default:
+        return currentInputs;
+    }
+  };
+
   const renderInputField = (key: string, value: any, type?: string) => {
     // Special handling for different input types
+
+    if (key === "fields" && selectedNode?.data?.kind === "update_lead_fields") {
+      const fields = Array.isArray(value) ? value : [];
+      
+      return (
+        <div className="space-y-3">
+          {fields.map((field: any, index: number) => (
+            <div key={index} className="flex gap-2 items-start p-3 border rounded bg-gray-50">
+              <div className="flex-1">
+                <label className="block text-xs text-gray-600 mb-1">Column</label>
+                <select
+                  value={field.column || ""}
+                  onChange={(e) => handleFieldChange(index, 'column', e.target.value)}
+                  className="w-full border rounded p-2 text-sm"
+                  disabled={loadingColumns}
+                >
+                  <option value="">Select column</option>
+                  {leadColumns.map((column) => (
+                    <option key={column} value={column}>
+                      {column.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex-1">
+                <label className="block text-xs text-gray-600 mb-1">Value</label>
+                <input
+                  type="text"
+                  value={field.value || ""}
+                  onChange={(e) => handleFieldChange(index, 'value', e.target.value)}
+                  className="w-full border rounded p-2 text-sm"
+                  placeholder="Enter value or reference (!ref(...))"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => handleRemoveField(index)}
+                className="mt-5 text-red-600 hover:text-red-700 hover:bg-red-50"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </div>
+          ))}
+          
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleAddField}
+            className="w-full border-dashed"
+          >
+            <Plus className="h-4 w-4 mr-2" />
+            Add Field
+          </Button>
+          
+          {fields.length === 0 && (
+            <div className="text-sm text-gray-500 italic text-center py-2">
+              No fields configured. Click "Add Field" to start.
+            </div>
+          )}
+        </div>
+      );
+    }
+    
     if (key === "template" && selectedNode?.data?.kind === "send_email") {
       return (
         <select
@@ -162,6 +366,36 @@ export default function NodeConfigSidebar() {
               {t.name}
             </option>
           ))}
+        </select>
+      );
+    }
+
+    if (key === "method" && selectedNode?.data?.kind === "call_webhook") {
+      return (
+        <select
+          value={value || "POST"}
+          onChange={(e) => handleInputChange(key, e.target.value)}
+          className="w-full border rounded p-2 text-sm"
+        >
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+      );
+    }
+
+    if (key === "unit" && selectedNode?.data?.kind === "delay") {
+      return (
+        <select
+          value={value || "minutes"}
+          onChange={(e) => handleInputChange(key, e.target.value)}
+          className="w-full border rounded p-2 text-sm"
+        >
+          <option value="seconds">Seconds</option>
+          <option value="minutes">Minutes</option>
+          <option value="hours">Hours</option>
+          <option value="days">Days</option>
         </select>
       );
     }
@@ -205,7 +439,19 @@ export default function NodeConfigSidebar() {
       );
     }
 
-    if (typeof value === "object" && value !== null) {
+    if (key === "script" && selectedNode?.data?.kind === "transform_data") {
+      return (
+        <textarea
+          value={value || ""}
+          onChange={(e) => handleInputChange(key, e.target.value)}
+          className="w-full border rounded p-2 text-sm font-mono"
+          rows={6}
+          placeholder="// Enter JavaScript code here&#10;return data;"
+        />
+      );
+    }
+
+    if (typeof value === "object" && value !== null && key !== "condition") {
       return (
         <textarea
           value={JSON.stringify(value, null, 2)}
@@ -228,9 +474,12 @@ export default function NodeConfigSidebar() {
       <input
         type={type === "number" ? "number" : "text"}
         value={value || ""}
-        onChange={(e) => handleInputChange(key, e.target.value)}
+        onChange={(e) => {
+          const inputValue = type === "number" ? parseFloat(e.target.value) || 0 : e.target.value;
+          handleInputChange(key, inputValue);
+        }}
         className="w-full border rounded p-2 text-sm"
-        placeholder={`Enter ${key}`}
+        placeholder={`Enter ${key.replace(/([A-Z])/g, " $1").trim()}`}
       />
     );
   };
@@ -350,7 +599,28 @@ export default function NodeConfigSidebar() {
     );
   }
 
-  const inputs = selectedNode.data?.inputs || {};
+  // Get the configuration fields for this action type
+  const actionKind = selectedNode.data?.kind;
+  const currentInputs = selectedNode.data?.inputs || {};
+  const configurationFields = getConfigurationFields(actionKind, currentInputs);
+
+  // Ensure the node has proper inputs structure
+  if (!selectedNode.data?.inputs && Object.keys(configurationFields).length > 0) {
+    // Initialize the inputs on the node
+    setNodes((prevNodes) =>
+      prevNodes.map((n) =>
+        n.id === selectedNode.id
+          ? {
+              ...n,
+              data: {
+                ...n.data,
+                inputs: configurationFields,
+              },
+            }
+          : n
+      )
+    );
+  }
 
   return (
     <div className="w-full h-full p-4 border-l bg-white overflow-y-auto">
@@ -389,16 +659,18 @@ export default function NodeConfigSidebar() {
         <div>
           <div className="text-sm font-medium mb-3">Configuration</div>
           <div className="space-y-3">
-            {Object.entries(inputs).map(([key, value]) => (
+            {Object.entries(configurationFields).map(([key, value]) => (
               <div key={key}>
                 <label className="block text-sm text-gray-700 mb-1 capitalize">
                   {key.replace(/([A-Z])/g, " $1").trim()}
                 </label>
-                {renderInputField(key, value)}
+                {renderInputField(key, value, 
+                  (key === 'min' || key === 'max' || key === 'duration') ? 'number' : 'text'
+                )}
               </div>
             ))}
             
-            {Object.keys(inputs).length === 0 && (
+            {Object.keys(configurationFields).length === 0 && (
               <div className="text-sm text-gray-500 italic">
                 No configuration options available for this action
               </div>
@@ -434,67 +706,103 @@ export default function NodeConfigSidebar() {
           </div>
         )}
 
-        {selectedNode.data?.kind === "update_database" && (
+        {selectedNode.data?.kind === "update_lead_fields" && (
+          <div className="mt-4 p-3 bg-orange-50 border border-orange-200 rounded">
+            <div className="text-sm text-orange-800">
+              <strong>Update Lead Fields:</strong> Select specific database columns to update. 
+              Use references like !ref($.event.data.leadId) for the Lead ID and !ref($.previous_step.result) for values from previous steps.
+            </div>
+          </div>
+        )}
+
+        {selectedNode.data?.kind === "generate_random_number" && (
+          <div className="mt-4 p-3 bg-indigo-50 border border-indigo-200 rounded">
+            <div className="text-sm text-indigo-800">
+              <strong>Random Number Generator:</strong> Generates a random number within the specified range. 
+              The result can be accessed in subsequent nodes using !ref($.step_name.result).
+            </div>
+          </div>
+        )}
+
+        {selectedNode.data?.kind === "call_webhook" && (
           <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded">
             <div className="text-sm text-yellow-800">
-              <strong>Database Action:</strong> Update records in your database. 
-              Specify the table, record ID, and data to update.
+              <strong>Webhook Action:</strong> Call external webhooks with custom payloads. 
+              Specify the URL, HTTP method, and JSON payload to send.
+            </div>
+          </div>
+        )}
+
+        {selectedNode.data?.kind === "delay" && (
+          <div className="mt-4 p-3 bg-pink-50 border border-pink-200 rounded">
+            <div className="text-sm text-pink-800">
+              <strong>Delay Action:</strong> Pause workflow execution for a specified duration. 
+              Choose the time unit and duration value.
+            </div>
+          </div>
+        )}
+
+        {selectedNode.data?.kind === "transform_data" && (
+          <div className="mt-4 p-3 bg-cyan-50 border border-cyan-200 rounded">
+            <div className="text-sm text-cyan-800">
+              <strong>Transform Data:</strong> Use JavaScript to transform data in your workflow. 
+              The script should return the transformed data.
             </div>
           </div>
         )}
       </div>
 
       <div className="mt-6 pt-4 border-t">
-      <Dialog open={showConfirm} onOpenChange={setShowConfirm}>
-  <DialogTrigger asChild>
-    <Button 
-      className="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded transition-colors duration-200"
-      style={{
-        backgroundColor: '#dc2626',
-        color: '#ffffff',
-        border: 'none'
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.backgroundColor = '#b91c1c';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.backgroundColor = '#dc2626';
-      }}
-    >
-      Delete Action
-    </Button>
-  </DialogTrigger>
-  <DialogContent>
-    <DialogTitle>Delete this action?</DialogTitle>
-    <DialogDescription>
-      This will remove "{selectedNode.data?.label}" and reconnect any connected paths automatically.
-      {selectedNode.data?.kind === "custom:if" && " This will also remove the associated True and False branch nodes."}
-    </DialogDescription>
-    <DialogFooter>
-      <Button variant="outline" onClick={() => setShowConfirm(false)}>
-        Cancel
-      </Button>
-      <Button
-        className="bg-red-600 hover:bg-red-700 text-white"
-        style={{
-          backgroundColor: '#dc2626',
-          color: '#ffffff',
-          border: 'none'
-        }}
-        onClick={handleConfirmDelete}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.backgroundColor = '#b91c1c';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.backgroundColor = '#dc2626';
-        }}
-      >
-        Confirm Delete
-      </Button>
-    </DialogFooter>
-  </DialogContent>
-</Dialog> {/* ✅ Add this line */}
-       </div>
+        <Dialog open={showConfirm} onOpenChange={setShowConfirm}>
+          <DialogTrigger asChild>
+            <Button 
+              className="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-4 rounded transition-colors duration-200"
+              style={{
+                backgroundColor: '#dc2626',
+                color: '#ffffff',
+                border: 'none'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#b91c1c';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#dc2626';
+              }}
+            >
+              Delete Action
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogTitle>Delete this action?</DialogTitle>
+            <DialogDescription>
+              This will remove "{selectedNode.data?.label}" and reconnect any connected paths automatically.
+              {selectedNode.data?.kind === "custom:if" && " This will also remove the associated True and False branch nodes."}
+            </DialogDescription>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowConfirm(false)}>
+                Cancel
+              </Button>
+              <Button
+                className="bg-red-600 hover:bg-red-700 text-white"
+                style={{
+                  backgroundColor: '#dc2626',
+                  color: '#ffffff',
+                  border: 'none'
+                }}
+                onClick={handleConfirmDelete}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#b91c1c';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = '#dc2626';
+                }}
+              >
+                Confirm Delete
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
     </div>
   );
 }

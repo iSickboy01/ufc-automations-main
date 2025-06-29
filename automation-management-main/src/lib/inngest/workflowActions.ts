@@ -71,65 +71,112 @@ export const actions: EnhancedAction[] = [
     }
   },
 
-  // Data Actions
+  // Data Actions - REPLACED update_database with update_lead_fields
   {
-    kind: "update_database",
-    name: "Update Database",
-    description: "Update a record in the database",
+    kind: "update_lead_fields",
+    name: "Update Lead Fields",
+    description: "Update specific fields in a lead record",
     category: "data",
     icon: "database",
     supportsConditionals: true,
     configSchema: {
       type: "object",
       properties: {
-        table: { type: "string", title: "Table Name" },
-        recordId: { type: "string", title: "Record ID" },
-        data: { type: "object", title: "Data to Update" },
+        leadId: { 
+          type: "string", 
+          title: "Lead ID",
+          description: "Use !ref($.event.data.leadId) to reference the lead from the form"
+        },
+        fields: { 
+          type: "array", 
+          title: "Fields to Update",
+          items: {
+            type: "object",
+            properties: {
+              column: { type: "string", title: "Column Name" },
+              value: { type: "string", title: "Value" }
+            },
+            required: ["column", "value"]
+          },
+          default: []
+        },
         condition: { type: "string", title: "Condition (optional)" }
       },
-      required: ["table", "recordId", "data"]
+      required: ["leadId", "fields"]
     }
   },
 
-// Custom Logic Actions
-{
-  kind: "custom:if",  
-  name: "If / Else Branch",
-  description: "Branch workflow based on a JSON-Logic condition",
-  category: "logic",
-  icon: "split",
-  supportsConditionals: false,
-  configSchema: {
-    type: "object",
-    properties: {
-      condition: {
-        type: "object",
-        title: "Condition",
-        description: "JSON Logic rule. Example: {\"==\": [\"!ref($.event.data.age)\", 18]}"
-      }
-    },
-    required: ["condition"]
+  // Logic Actions
+  {
+    kind: "generate_random_number",
+    name: "Generate Random Number",
+    description: "Generate a random number within specified range",
+    category: "logic",
+    icon: "hash",
+    supportsConditionals: true,
+    configSchema: {
+      type: "object",
+      properties: {
+        min: { 
+          type: "number", 
+          title: "Minimum Value",
+          default: 1
+        },
+        max: { 
+          type: "number", 
+          title: "Maximum Value",
+          default: 100
+        },
+        prefix: { 
+          type: "string", 
+          title: "Prefix (optional)",
+          description: "Add a prefix to the generated number (e.g., 'EMP-')"
+        },
+        condition: { type: "string", title: "Condition (optional)" }
+      },
+      required: ["min", "max"]
+    }
   },
-  edges: {
-    allowAdd: false,
-    edges: [
-      {
-        name: "True",
-        conditional: {
-          type: "if",
-          ref: "!ref($.output.result)"
+
+  // Custom Logic Actions
+  {
+    kind: "custom:if",  
+    name: "If / Else Branch",
+    description: "Branch workflow based on a JSON-Logic condition",
+    category: "logic",
+    icon: "split",
+    supportsConditionals: false,
+    configSchema: {
+      type: "object",
+      properties: {
+        condition: {
+          type: "object",
+          title: "Condition",
+          description: "JSON Logic rule. Example: {\"==\": [\"!ref($.event.data.age)\", 18]}"
         }
       },
-      {
-        name: "False",
-        conditional: {
-          type: "else",
-          ref: "!ref($.output.result)"
+      required: ["condition"]
+    },
+    edges: {
+      allowAdd: false,
+      edges: [
+        {
+          name: "True",
+          conditional: {
+            type: "if",
+            ref: "!ref($.output.result)"
+          }
+        },
+        {
+          name: "False",
+          conditional: {
+            type: "else",
+            ref: "!ref($.output.result)"
+          }
         }
-      }
-    ]
-  }
-},
+      ]
+    }
+  },
   {
     kind: "delay",
     name: "Wait/Delay",
