@@ -21,11 +21,11 @@ export async function GET(request: NextRequest, context: any) {
       );
     }
 
-    // Fetch background settings
+    // Fetch background settings - FIXED: use email_template_id
     const { data: background, error: bgError } = await supabase
       .from("email_template_background")
       .select("*")
-      .eq("emailTemplateId", templateId)
+      .eq("email_template_id", templateId) // Changed from emailTemplateId
       .single();
 
     if (bgError || !background) {
@@ -85,11 +85,11 @@ export async function PUT(request: NextRequest, context: any) {
       );
     }
 
-    // Check if background settings exist
+    // Check if background settings exist - FIXED: use email_template_id
     const { data: existing, error: checkError } = await supabase
       .from("email_template_background")
       .select("*")
-      .eq("emailTemplateId", templateId)
+      .eq("email_template_id", templateId) // Changed from emailTemplateId
       .single();
 
     let response;

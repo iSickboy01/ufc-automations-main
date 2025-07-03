@@ -37,14 +37,14 @@ function deepEqual(a: any, b: any) {
 }
 
 // Modal component for branch selection
-function BranchSelectionModal({ 
-  isOpen, 
-  onSelect, 
-  onClose 
-}: { 
-  isOpen: boolean; 
-  onSelect: (branch: 'if' | 'else') => void; 
-  onClose: () => void; 
+function BranchSelectionModal({
+  isOpen,
+  onSelect,
+  onClose
+}: {
+  isOpen: boolean;
+  onSelect: (branch: 'if' | 'else') => void;
+  onClose: () => void;
 }) {
   if (!isOpen) return null;
 
@@ -129,7 +129,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
 
     const falseBranchNode: Node = {
       id: falseBranchId,
-      type: "default", 
+      type: "default",
       position: { x: position.x + 150, y: position.y + 150 },
       data: {
         label: "False Branch",
@@ -189,10 +189,12 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
     };
   }, []);
 
+
+
   // Delete node function with auto-relinking
   const deleteSelectedNode = useCallback(() => {
     if (!selectedNodeId) return;
-    
+
     const selectedNode = nodes.find(n => n.id === selectedNodeId);
     if (!selectedNode) return;
 
@@ -230,15 +232,24 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
   // Keyboard event handler
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      // Only handle delete when canvas is focused and a node is selected
-      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedNodeId) {
+      // Check if user is currently typing in an input field
+      const activeElement = document.activeElement;
+      const isTypingInInput = activeElement && (
+        activeElement.tagName === 'INPUT' ||
+        activeElement.tagName === 'TEXTAREA' ||
+        activeElement.tagName === 'SELECT' ||
+        (activeElement as HTMLElement).contentEditable === 'true'
+      );
+
+      // Only handle delete when canvas is focused, a node is selected, and user is not typing in an input
+      if ((event.key === 'Delete' || event.key === 'Backspace') && selectedNodeId && !isTypingInInput) {
         // Prevent default browser behavior
         event.preventDefault();
         deleteSelectedNode();
       }
 
-      // Handle Escape to deselect
-      if (event.key === 'Escape' && selectedNodeId) {
+      // Handle Escape to deselect (but not when typing in inputs)
+      if (event.key === 'Escape' && selectedNodeId && !isTypingInInput) {
         setSelectedNodeId(null);
       }
     };
@@ -263,12 +274,12 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
 
       const reactFlowBounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
       const dragData = event.dataTransfer.getData("application/reactflow");
-      
+
       if (!dragData) return;
 
       try {
         const { action, defaultInputs } = JSON.parse(dragData);
-        
+
         // Calculate position based on drop location
         const position = {
           x: event.clientX - reactFlowBounds.left - 100, // Offset for node center
@@ -294,7 +305,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
         if (triggerNode) {
           // Check if trigger already has connections
           const triggerHasConnections = edges.some(edge => edge.source === triggerNode.id);
-          
+
           if (!triggerHasConnections) {
             // Connect directly to trigger if no connections exist
             const edge = {
@@ -307,7 +318,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
             setEdges((prev) => [...prev, edge]);
           } else {
             // Auto-connect to the last node in the chain
-            const lastNode = [...nodes].reverse().find((n) => 
+            const lastNode = [...nodes].reverse().find((n) =>
               n.id !== "$source" && !n.data?.isTrigger && !n.data?.isBranch
             );
             if (lastNode) {
@@ -326,7 +337,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
         // 2. CREATE VISUAL BRANCHES FOR IF/ELSE
         if (action.kind === "custom:if") {
           const { nodes: branchNodes, edges: branchEdges } = createIfElseBranches(id, position);
-          
+
           // Add branch nodes and edges
           setNodes((prev) => [...prev, ...branchNodes]);
           setEdges((prev) => [...prev, ...branchEdges]);
@@ -384,7 +395,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
     if (!source || !target) return;
 
     const label = branchType === 'if' ? 'True' : 'False';
-    
+
     const conditionalEdge: Edge = {
       id: `edge-${source}-${target}-${branchType}-${Date.now()}`,
       source,
@@ -567,7 +578,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
         <MiniMap zoomable pannable />
         <Controls />
       </ReactFlow>
-      
+
       <BranchSelectionModal
         isOpen={showBranchModal}
         onSelect={handleBranchSelection}

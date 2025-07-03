@@ -2,7 +2,7 @@
 "use client"
 import React, { useState, useEffect } from 'react';
 import { Card, Typography, Tabs, Space, Collapse, ColorPicker, Input, Button, message, Spin } from 'antd';
-import type { TabsProps } from 'antd';
+import type { TabsProps, CollapseProps } from 'antd';
 import type { Color } from 'antd/es/color-picker';
 import { 
   BgColorsOutlined, 
@@ -20,7 +20,6 @@ import EmailHeaderFooterComponent from '../header-footer/EmailHeaderFooterCompon
 import LoaderComponent from '@/components/email-component/LoaderComponent';
 
 const { Title, Text } = Typography;
-const { Panel } = Collapse;
 
 interface EmailTemplateBackgroundEditorProps {
   currentHtml: string;
@@ -185,6 +184,7 @@ const EmailTemplateBackgroundEditor: React.FC<EmailTemplateBackgroundEditorProps
       setLastSavedSettings(DEFAULT_BACKGROUND_SETTINGS);
     }
   };
+
   const generateHeaderHTML = () => {
     if (!headerFooterSettings || !headerFooterSettings.headerEnabled) {
       // Return empty string if no settings or header is disabled
@@ -217,6 +217,7 @@ const EmailTemplateBackgroundEditor: React.FC<EmailTemplateBackgroundEditorProps
     
     return headerHTML;
   };
+
   const generateFooterHTML = () => {
     if (!headerFooterSettings || !headerFooterSettings.footerEnabled) {
       // Return empty string if no settings or footer is disabled
@@ -287,159 +288,159 @@ const EmailTemplateBackgroundEditor: React.FC<EmailTemplateBackgroundEditorProps
     return footerHTML;
   };
 
-const updatePreview = async () => {
-  try {
-    setPreviewLoading(true);
-    
-    // First, preserve the original content
-    let originalContent = currentHtml;
-    
-    // Create a DOM parser
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(currentHtml, 'text/html');
-    
-    // Extract the actual content - this is what's getting lost
-    // First check if we already have a structured template
-    let contentHtml = '';
-    const existingContentSection = doc.querySelector('div[style*="padding"][style*="background-color"]');
-    
-    if (existingContentSection) {
-      // If we already have a structure, extract the content from the content section
-      contentHtml = existingContentSection.innerHTML;
-    } else {
-      // If no structure, the entire body is the content
-      contentHtml = doc.body.innerHTML;
-    }
-    
-    // Now create or update the email structure
-    const needsStructure = !doc.querySelector('body > div[style*="margin: 0 auto"]');
-    
-    if (needsStructure) {
-      // The current HTML doesn't have our email structure, we need to build it
+  const updatePreview = async () => {
+    try {
+      setPreviewLoading(true);
       
-      // Clear the body
-      doc.body.innerHTML = '';
+      // First, preserve the original content
+      let originalContent = currentHtml;
       
-      // Create the email structure
-      const bodyStyles = `margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: ${settings.bodyBgColor};`;
-      doc.body.setAttribute('style', bodyStyles);
+      // Create a DOM parser
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(currentHtml, 'text/html');
       
-      // Create the outer container
-      const outerContainer = doc.createElement('div');
-      outerContainer.setAttribute('style', `width: 100%; margin: 0 auto; background-color: ${settings.bodyBgColor};`);
+      // Extract the actual content - this is what's getting lost
+      // First check if we already have a structured template
+      let contentHtml = '';
+      const existingContentSection = doc.querySelector('div[style*="padding"][style*="background-color"]');
       
-      // Create the inner container
-      const innerContainer = doc.createElement('div');
-      innerContainer.setAttribute('style', `max-width: ${settings.maxWidth}; margin: 0 auto; background-color: ${settings.containerBgColor};`);
-      
-      // Create the header if we have header settings
-      if (headerFooterSettings && headerFooterSettings.headerEnabled) {
-        const header = doc.createElement('div');
-        header.setAttribute('style', `background-color: ${settings.headerBgColor}; padding: 24px 10px; text-align: center;`);
-        header.innerHTML = generateHeaderHTML();
-        innerContainer.appendChild(header);
+      if (existingContentSection) {
+        // If we already have a structure, extract the content from the content section
+        contentHtml = existingContentSection.innerHTML;
+      } else {
+        // If no structure, the entire body is the content
+        contentHtml = doc.body.innerHTML;
       }
       
-      // Create the content section
-      const content = doc.createElement('div');
-      content.setAttribute('style', `padding: 40px 20px; background-color: ${settings.contentBgColor};`);
-      content.innerHTML = contentHtml; // Use the preserved content
-      innerContainer.appendChild(content);
+      // Now create or update the email structure
+      const needsStructure = !doc.querySelector('body > div[style*="margin: 0 auto"]');
       
-      // Create the footer if we have footer settings
-      if (headerFooterSettings && headerFooterSettings.footerEnabled) {
-        const footer = doc.createElement('div');
-        footer.setAttribute('style', `background-color: ${settings.footerBgColor}; padding: 20px 10px; text-align: center;`);
-        footer.innerHTML = generateFooterHTML();
-        innerContainer.appendChild(footer);
-      }
-      
-      // Assemble the structure
-      outerContainer.appendChild(innerContainer);
-      doc.body.appendChild(outerContainer);
-    } else {
-      // The template already has structure, update the styles
-      
-      // Update body background
-      doc.body.style.backgroundColor = settings.bodyBgColor;
-      
-      // Update outer container
-      const outerContainers = doc.querySelectorAll('body > div');
-      if (outerContainers.length > 0) {
-        (outerContainers[0] as HTMLElement).style.backgroundColor = settings.bodyBgColor;
+      if (needsStructure) {
+        // The current HTML doesn't have our email structure, we need to build it
         
-        // Update inner container (with max-width)
-        const innerContainers = outerContainers[0].querySelectorAll('div');
-        if (innerContainers.length > 0) {
-          for (let i = 0; i < innerContainers.length; i++) {
-            const style = innerContainers[i].getAttribute('style') || '';
-            if (style.includes('max-width')) {
-              innerContainers[i].style.backgroundColor = settings.containerBgColor;
-              innerContainers[i].style.maxWidth = settings.maxWidth;
-              
-              // Update header, footer, and content sections
-              const sections = innerContainers[i].children;
-              for (let j = 0; j < sections.length; j++) {
-                const sectionEl = sections[j] as HTMLElement;
-                const sectionStyle = sectionEl.getAttribute('style') || '';
+        // Clear the body
+        doc.body.innerHTML = '';
+        
+        // Create the email structure
+        const bodyStyles = `margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: ${settings.bodyBgColor};`;
+        doc.body.setAttribute('style', bodyStyles);
+        
+        // Create the outer container
+        const outerContainer = doc.createElement('div');
+        outerContainer.setAttribute('style', `width: 100%; margin: 0 auto; background-color: ${settings.bodyBgColor};`);
+        
+        // Create the inner container
+        const innerContainer = doc.createElement('div');
+        innerContainer.setAttribute('style', `max-width: ${settings.maxWidth}; margin: 0 auto; background-color: ${settings.containerBgColor};`);
+        
+        // Create the header if we have header settings
+        if (headerFooterSettings && headerFooterSettings.headerEnabled) {
+          const header = doc.createElement('div');
+          header.setAttribute('style', `background-color: ${settings.headerBgColor}; padding: 24px 10px; text-align: center;`);
+          header.innerHTML = generateHeaderHTML();
+          innerContainer.appendChild(header);
+        }
+        
+        // Create the content section
+        const content = doc.createElement('div');
+        content.setAttribute('style', `padding: 40px 20px; background-color: ${settings.contentBgColor};`);
+        content.innerHTML = contentHtml; // Use the preserved content
+        innerContainer.appendChild(content);
+        
+        // Create the footer if we have footer settings
+        if (headerFooterSettings && headerFooterSettings.footerEnabled) {
+          const footer = doc.createElement('div');
+          footer.setAttribute('style', `background-color: ${settings.footerBgColor}; padding: 20px 10px; text-align: center;`);
+          footer.innerHTML = generateFooterHTML();
+          innerContainer.appendChild(footer);
+        }
+        
+        // Assemble the structure
+        outerContainer.appendChild(innerContainer);
+        doc.body.appendChild(outerContainer);
+      } else {
+        // The template already has structure, update the styles
+        
+        // Update body background
+        doc.body.style.backgroundColor = settings.bodyBgColor;
+        
+        // Update outer container
+        const outerContainers = doc.querySelectorAll('body > div');
+        if (outerContainers.length > 0) {
+          (outerContainers[0] as HTMLElement).style.backgroundColor = settings.bodyBgColor;
+          
+          // Update inner container (with max-width)
+          const innerContainers = outerContainers[0].querySelectorAll('div');
+          if (innerContainers.length > 0) {
+            for (let i = 0; i < innerContainers.length; i++) {
+              const style = innerContainers[i].getAttribute('style') || '';
+              if (style.includes('max-width')) {
+                innerContainers[i].style.backgroundColor = settings.containerBgColor;
+                innerContainers[i].style.maxWidth = settings.maxWidth;
                 
-                // Check if this is a header section (usually first with text-align: center)
-                if (j === 0 && 
-                    (sectionStyle.includes('text-align: center') || 
-                     headerFooterSettings?.headerEnabled)) {
-                  // This is likely the header
-                  sectionEl.style.backgroundColor = settings.headerBgColor;
+                // Update header, footer, and content sections
+                const sections = innerContainers[i].children;
+                for (let j = 0; j < sections.length; j++) {
+                  const sectionEl = sections[j] as HTMLElement;
+                  const sectionStyle = sectionEl.getAttribute('style') || '';
                   
-                  // If we have header settings, also update the content
-                  if (headerFooterSettings?.headerEnabled) {
-                    sectionEl.innerHTML = generateHeaderHTML();
+                  // Check if this is a header section (usually first with text-align: center)
+                  if (j === 0 && 
+                      (sectionStyle.includes('text-align: center') || 
+                       headerFooterSettings?.headerEnabled)) {
+                    // This is likely the header
+                    sectionEl.style.backgroundColor = settings.headerBgColor;
+                    
+                    // If we have header settings, also update the content
+                    if (headerFooterSettings?.headerEnabled) {
+                      sectionEl.innerHTML = generateHeaderHTML();
+                    }
+                  }
+                  // Check if this is the footer section (usually last with text-align: center)
+                  else if (j === sections.length - 1 && 
+                          (sectionStyle.includes('text-align: center') || 
+                           headerFooterSettings?.footerEnabled)) {
+                    // This is likely the footer
+                    sectionEl.style.backgroundColor = settings.footerBgColor;
+                    
+                    // If we have footer settings, also update the content
+                    if (headerFooterSettings?.footerEnabled) {
+                      sectionEl.innerHTML = generateFooterHTML();
+                    }
+                  }
+                  // Otherwise, this is probably the content section
+                  else if (sectionStyle.includes('padding')) {
+                    // Update content background color
+                    sectionEl.style.backgroundColor = settings.contentBgColor;
+                    
+                    // Also ensure content is preserved
+                    if (contentHtml && !sectionEl.innerHTML.trim()) {
+                      sectionEl.innerHTML = contentHtml;
+                    }
                   }
                 }
-                // Check if this is the footer section (usually last with text-align: center)
-                else if (j === sections.length - 1 && 
-                        (sectionStyle.includes('text-align: center') || 
-                         headerFooterSettings?.footerEnabled)) {
-                  // This is likely the footer
-                  sectionEl.style.backgroundColor = settings.footerBgColor;
-                  
-                  // If we have footer settings, also update the content
-                  if (headerFooterSettings?.footerEnabled) {
-                    sectionEl.innerHTML = generateFooterHTML();
-                  }
-                }
-                // Otherwise, this is probably the content section
-                else if (sectionStyle.includes('padding')) {
-                  // Update content background color
-                  sectionEl.style.backgroundColor = settings.contentBgColor;
-                  
-                  // Also ensure content is preserved
-                  if (contentHtml && !sectionEl.innerHTML.trim()) {
-                    sectionEl.innerHTML = contentHtml;
-                  }
-                }
+                
+                break;
               }
-              
-              break;
             }
           }
         }
       }
+      
+      // Convert back to HTML string
+      let updatedHtml = doc.documentElement.outerHTML;
+      
+      // The rest of the function remains the same...
+      
+      setPreviewHtml(updatedHtml);
+      setPreviewLoading(false);
+    } catch (error) {
+      console.error('Error updating preview:', error);
+      // In case of error, at least try to show the original content
+      setPreviewHtml(currentHtml);
+      setPreviewLoading(false);
     }
-    
-    // Convert back to HTML string
-    let updatedHtml = doc.documentElement.outerHTML;
-    
-    // The rest of the function remains the same...
-    
-    setPreviewHtml(updatedHtml);
-    setPreviewLoading(false);
-  } catch (error) {
-    console.error('Error updating preview:', error);
-    // In case of error, at least try to show the original content
-    setPreviewHtml(currentHtml);
-    setPreviewLoading(false);
-  }
-};
+  };
 
   const applyChanges = () => {
     // Apply changes to the main editor
@@ -476,6 +477,85 @@ const updatePreview = async () => {
     setHeaderFooterSettings(newSettings);
     updatePreview();
   };
+
+  // Define collapse items using the new items prop
+  const collapseItems: CollapseProps['items'] = [
+    {
+      key: 'general',
+      label: 'General Settings',
+      children: (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-sm mb-2">Email Body Background</label>
+            <div className="flex items-center">
+              <ColorPicker
+                value={sanitizeColor(settings.bodyBgColor, '#FFFFFF')}
+                onChange={(color) => setSettings({...settings, bodyBgColor: color.toHexString()})}
+                showText
+              />
+              <Text className="ml-2">Outside container</Text>
+            </div>
+          </div>
+          
+          <div>
+            <label className="block text-sm mb-2">Container Background</label>
+            <div className="flex items-center">
+              <ColorPicker
+                value={settings.containerBgColor}
+                onChange={(color) => setSettings({...settings, containerBgColor: color.toHexString()})}
+                showText
+              />
+              <Text className="ml-2">Main container</Text>
+            </div>
+          </div>
+          
+          <div>
+            <label className="block text-sm mb-2">Container Width</label>
+            <Input
+              value={settings.maxWidth}
+              onChange={(e) => setSettings({...settings, maxWidth: e.target.value})}
+              placeholder="e.g. 650px"
+              className="w-32"
+            />
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'sections',
+      label: 'Section Colors',
+      children: (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="block text-sm mb-2">Header Background</label>
+            <ColorPicker
+              value={settings.headerBgColor}
+              onChange={(color) => setSettings({...settings, headerBgColor: color.toHexString()})}
+              showText
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm mb-2">Content Background</label>
+            <ColorPicker
+              value={settings.contentBgColor}
+              onChange={(color) => setSettings({...settings, contentBgColor: color.toHexString()})}
+              showText
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm mb-2">Footer Background</label>
+            <ColorPicker
+              value={settings.footerBgColor}
+              onChange={(color) => setSettings({...settings, footerBgColor: color.toHexString()})}
+              showText
+            />
+          </div>
+        </div>
+      ),
+    },
+  ];
 
   // Tab items for the editor
   const tabItems: TabsProps['items'] = [
@@ -515,76 +595,11 @@ const updatePreview = async () => {
             {templateId && <span className="text-green-600 ml-2">Your changes will be saved to the database.</span>}
           </Text>
           
-          <Collapse defaultActiveKey={['general', 'sections']} className="mb-4">
-            <Panel header="General Settings" key="general">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm mb-2">Email Body Background</label>
-                  <div className="flex items-center">
-                    <ColorPicker
-                      value={sanitizeColor(settings.bodyBgColor, '#FFFFFF')}
-                      onChange={(color) => setSettings({...settings, bodyBgColor: color.toHexString()})}
-                      showText
-                    />
-                    <Text className="ml-2">Outside container</Text>
-                  </div>
-                </div>
-                
-                <div>
-                  <label className="block text-sm mb-2">Container Background</label>
-                  <div className="flex items-center">
-                    <ColorPicker
-                      value={settings.containerBgColor}
-                      onChange={(color) => setSettings({...settings, containerBgColor: color.toHexString()})}
-                      showText
-                    />
-                    <Text className="ml-2">Main container</Text>
-                  </div>
-                </div>
-                
-                <div>
-                  <label className="block text-sm mb-2">Container Width</label>
-                  <Input
-                    value={settings.maxWidth}
-                    onChange={(e) => setSettings({...settings, maxWidth: e.target.value})}
-                    placeholder="e.g. 650px"
-                    className="w-32"
-                  />
-                </div>
-              </div>
-            </Panel>
-            
-            <Panel header="Section Colors" key="sections">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-sm mb-2">Header Background</label>
-                  <ColorPicker
-                    value={settings.headerBgColor}
-                    onChange={(color) => setSettings({...settings, headerBgColor: color.toHexString()})}
-                    showText
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-sm mb-2">Content Background</label>
-                  <ColorPicker
-                    value={settings.contentBgColor}
-                    onChange={(color) => setSettings({...settings, contentBgColor: color.toHexString()})}
-                    showText
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-sm mb-2">Footer Background</label>
-                  <ColorPicker
-                    value={settings.footerBgColor}
-                    onChange={(color) => setSettings({...settings, footerBgColor: color.toHexString()})}
-                    showText
-                  />
-                </div>
-              </div>
-            </Panel>
-          </Collapse>
+          <Collapse 
+            defaultActiveKey={['general', 'sections']} 
+            className="mb-4"
+            items={collapseItems}
+          />
         </>
       ),
     },

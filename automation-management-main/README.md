@@ -90,9 +90,9 @@ This project is actively being developed. The README will be updated as new feat
   🚧 Email template management with TipTap editor backend
 - ✅ Supabase integration for data storage
 - ✅ Database schema and seeding setup
-- 🚧 Form management (in progress)
+- ✅ Form management (done)
 - 🚧 SMS templates (in progress)
-- 🚧 Automation workflows (in progress)
+- ✅ Automation workflows (done)
 
 ---
 
