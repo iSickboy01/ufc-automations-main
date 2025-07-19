@@ -46,7 +46,7 @@ export type EmailTemplateWithRelations = EmailTemplate & {
 // Type for creating a new template
 export interface CreateTemplatePayload {
   name: string;
-  description?: string;
+  description?: string | null;
   defaultContent: string;
   variables?: Omit<TemplateVariable, 'id' | 'createdAt' | 'updatedAt' | 'emailTemplateId'>[];
   previewData?: Record<string, any>;
@@ -79,22 +79,22 @@ export function getPreviewDataObject(template: EmailTemplateWithRelations): Reco
 // Fetch all templates
 export async function getAllTemplates(): Promise<EmailTemplateWithRelations[]> {
   const response = await fetch(`/api/templates`);
-  
+
   if (!response.ok) {
     throw new Error('Failed to fetch templates');
   }
-  
+
   return response.json();
 }
 
 // Fetch a specific template by ID
 export async function getTemplateById(id: string): Promise<EmailTemplateWithRelations> {
   const response = await fetch(`/api/templates/${id}`);
-  
+
   if (!response.ok) {
     throw new Error('Failed to fetch template');
   }
-  
+
   return response.json();
 }
 
@@ -107,18 +107,18 @@ export async function createTemplate(template: CreateTemplatePayload): Promise<E
     },
     body: JSON.stringify(template),
   });
-  
+
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.error || 'Failed to create template');
   }
-  
+
   return response.json();
 }
 
 // Update a template
 export async function updateTemplate(
-  id: string, 
+  id: string,
   template: Partial<CreateTemplatePayload>
 ): Promise<EmailTemplateWithRelations> {
   const response = await fetch(`/api/templates/${id}`, {
@@ -128,12 +128,12 @@ export async function updateTemplate(
     },
     body: JSON.stringify(template),
   });
-  
+
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.error || 'Failed to update template');
   }
-  
+
   return response.json();
 }
 
@@ -142,7 +142,7 @@ export async function deleteTemplate(id: string): Promise<void> {
   const response = await fetch(`/api/templates/${id}`, {
     method: 'DELETE',
   });
-  
+
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.error || 'Failed to delete template');
@@ -161,12 +161,12 @@ export async function addVariable(
     },
     body: JSON.stringify(variable),
   });
-  
+
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.error || 'Failed to add variable');
   }
-  
+
   return response.json();
 }
 
@@ -183,12 +183,12 @@ export async function updateVariable(
     },
     body: JSON.stringify(variable),
   });
-  
+
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.error || 'Failed to update variable');
   }
-  
+
   return response.json();
 }
 
@@ -197,7 +197,7 @@ export async function deleteVariable(templateId: string, variableId: string): Pr
   const response = await fetch(`/api/templates/${templateId}/variables/${variableId}`, {
     method: 'DELETE',
   });
-  
+
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.error || 'Failed to delete variable');
@@ -207,17 +207,17 @@ export async function deleteVariable(templateId: string, variableId: string): Pr
 // Get all variables for a template
 export async function getVariablesByTemplateId(templateId: string): Promise<TemplateVariable[]> {
   const response = await fetch(`/api/templates/${templateId}/variables`);
-  
+
   if (!response.ok) {
     throw new Error('Failed to fetch variables');
   }
-  
+
   return response.json();
 }
 
 // Update preview data for a template
 export async function updatePreviewData(
-  templateId: string, 
+  templateId: string,
   previewData: Record<string, any>,
   name?: string
 ): Promise<PreviewData> {
@@ -226,28 +226,28 @@ export async function updatePreviewData(
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ 
+    body: JSON.stringify({
       data: previewData,
       name: name || 'Default Preview'
     }),
   });
-  
+
   if (!response.ok) {
     const error = await response.json();
     throw new Error(error.error || 'Failed to update preview data');
   }
-  
+
   return response.json();
 }
 
 // Get preview data for a template
 export async function getPreviewData(templateId: string): Promise<PreviewData> {
   const response = await fetch(`/api/templates/${templateId}/preview`);
-  
+
   if (!response.ok) {
     throw new Error('Failed to fetch preview data');
   }
-  
+
   return response.json();
 }
 
@@ -258,7 +258,7 @@ export async function getPreviewData(templateId: string): Promise<PreviewData> {
 export async function getTemplateHeaderFooter(templateId: string): Promise<any | null> {
   try {
     const response = await fetch(`/api/templates/${templateId}/header-footer`);
-    
+
     if (!response.ok) {
       if (response.status === 404) {
         // No header/footer settings found, which is ok
@@ -266,7 +266,7 @@ export async function getTemplateHeaderFooter(templateId: string): Promise<any |
       }
       throw new Error('Failed to fetch header/footer settings');
     }
-    
+
     return response.json();
   } catch (error) {
     console.error('Error fetching header/footer settings:', error);
@@ -278,7 +278,7 @@ export async function getTemplateHeaderFooter(templateId: string): Promise<any |
  * Update header/footer settings for a template
  */
 export async function updateTemplateHeaderFooter(
-  templateId: string, 
+  templateId: string,
   settings: any
 ): Promise<any> {
   try {
@@ -289,12 +289,12 @@ export async function updateTemplateHeaderFooter(
       },
       body: JSON.stringify(settings),
     });
-    
+
     if (!response.ok) {
       const error = await response.json();
       throw new Error(error.error || 'Failed to update header/footer settings');
     }
-    
+
     return response.json();
   } catch (error) {
     console.error('Error updating header/footer settings:', error);
@@ -309,61 +309,61 @@ export async function updateTemplateHeaderFooter(
  * This function can be used to add header/footer to content when exporting
  */
 export async function applyHeaderFooterToContent(
-  templateId: string, 
+  templateId: string,
   content: string,
   previewData: Record<string, any> = {}
 ): Promise<string> {
   try {
     // Get header/footer settings
     const settings = await getTemplateHeaderFooter(templateId);
-    
+
     if (!settings) {
       // If no settings found, just return the original content
       return content;
     }
-    
+
     // Create a DOM parser
     const parser = new DOMParser();
     const doc = parser.parseFromString(content, 'text/html');
-    
+
     // Prepare variables for replacement
     const processText = (text: string): string => {
       if (!text) return '';
-      
+
       // Replace variables in the text
       let processedText = text;
       Object.entries(previewData).forEach(([key, value]) => {
         const regex = new RegExp(`{{\.${key}}}`, 'g');
         processedText = processedText.replace(regex, String(value || ''));
       });
-      
+
       return processedText;
     };
-    
+
     // Check if the document already has a structure with header and footer
     const existingStructure = doc.querySelector('body > div > div > div[style*="background-color"]');
-    
+
     // If structure exists, we'll replace the header and footer rather than adding new ones
     if (existingStructure) {
       // Find existing header and footer elements
       const divs = doc.querySelectorAll('body > div > div > div[style*="background-color"]');
-      
+
       // If we have at least one div (usually the first is header, last is footer)
       if (divs.length > 0) {
         // Replace header if enabled
         if (settings.headerEnabled && divs.length > 0) {
           const headerDiv = divs[0];
-          
+
           // Update header background color to match settings
           headerDiv.setAttribute('style', `
             background-color: ${settings.headerTextColor === '#FFFFFF' ? settings.headerBgColor || '#33A8DF' : '#F5F5F5'};
             padding: 24px 20px;
             text-align: center;
           `);
-          
+
           // Build header content
           let headerHTML = '';
-          
+
           // Add logo if available
           if (settings.headerLogo) {
             const logoAlignment = settings.headerLogoAlignment || 'center';
@@ -371,7 +371,7 @@ export async function applyHeaderFooterToContent(
               <img src="${settings.headerLogo}" alt="Logo" style="max-width: ${settings.headerLogoWidth || 200}px; max-height: 80px;" />
             </div>`;
           }
-          
+
           // Add header content if available
           if (settings.headerContent) {
             headerHTML += `<div style="
@@ -382,15 +382,15 @@ export async function applyHeaderFooterToContent(
               ${processText(settings.headerContent)}
             </div>`;
           }
-          
+
           // Set the header content
           headerDiv.innerHTML = headerHTML;
         }
-        
+
         // Replace footer if enabled
         if (settings.footerEnabled && divs.length > 1) {
           const footerDiv = divs[divs.length - 1];
-          
+
           // Update footer background color to match settings
           footerDiv.setAttribute('style', `
             background-color: ${settings.footerTextColor === '#FFFFFF' ? settings.footerBgColor || '#33A8DF' : '#F5F5F5'};
@@ -399,21 +399,21 @@ export async function applyHeaderFooterToContent(
             font-size: 14px;
             color: ${settings.footerTextColor || '#FFFFFF'};
           `);
-          
+
           // Build footer content
           let footerHTML = '';
-          
+
           // Add footer content if available
           if (settings.footerContent) {
             footerHTML += `<div style="margin-bottom: 15px;">
               ${processText(settings.footerContent)}
             </div>`;
           }
-          
+
           // Add social icons if enabled
           if (settings.footerShowSocialIcons && settings.footerSocialLinks?.length > 0) {
             footerHTML += '<div style="margin-bottom: 15px;">';
-            
+
             settings.footerSocialLinks
               .filter((link: { enabled: boolean }) => link.enabled)
               .forEach((link: { platform: string; url: string }) => {
@@ -433,17 +433,17 @@ export async function applyHeaderFooterToContent(
                   ${link.platform.charAt(0).toUpperCase()}
                 </a>`;
               });
-            
+
             footerHTML += '</div>';
           }
-          
+
           // Add company address if enabled
           if (settings.footerShowAddress && settings.footerAddress) {
             footerHTML += `<div style="margin-bottom: 10px; font-size: 12px;">
               ${processText(settings.footerAddress)}
             </div>`;
           }
-          
+
           // Add unsubscribe link if enabled
           if (settings.footerShowUnsubscribe) {
             footerHTML += `<div style="margin-bottom: 10px; font-size: 12px;">
@@ -455,35 +455,35 @@ export async function applyHeaderFooterToContent(
               </a>
             </div>`;
           }
-          
+
           // Add copyright text
           if (settings.footerCopyrightText) {
             footerHTML += `<div style="font-size: 12px;">
               ${processText(settings.footerCopyrightText)}
             </div>`;
           }
-          
+
           // Set the footer content
           footerDiv.innerHTML = footerHTML;
         }
       }
     } else {
       // No existing structure, we need to create one from scratch
-      
+
       // Get the existing body content
       const bodyContent = doc.body.innerHTML;
-      
+
       // Clear the body
       doc.body.innerHTML = '';
-      
+
       // Create the outer container
       const outerContainer = doc.createElement('div');
       outerContainer.setAttribute('style', 'width: 100%; margin: 0 auto; background-color: #FFFFFF;');
-      
+
       // Create the inner container
       const innerContainer = doc.createElement('div');
       innerContainer.setAttribute('style', 'max-width: 650px; margin: 0 auto; background-color: #FFFFFF;');
-      
+
       // Add header if enabled
       if (settings.headerEnabled) {
         const header = doc.createElement('div');
@@ -492,7 +492,7 @@ export async function applyHeaderFooterToContent(
           padding: 24px 20px;
           text-align: center;
         `);
-        
+
         // Add logo if available
         if (settings.headerLogo) {
           const logoWrapper = doc.createElement('div');
@@ -500,7 +500,7 @@ export async function applyHeaderFooterToContent(
             text-align: ${settings.headerLogoAlignment || 'center'};
             margin-bottom: ${settings.headerContent ? '10px' : '0'};
           `);
-          
+
           const logo = doc.createElement('img');
           logo.setAttribute('src', settings.headerLogo);
           logo.setAttribute('alt', 'Logo');
@@ -508,11 +508,11 @@ export async function applyHeaderFooterToContent(
             max-width: ${settings.headerLogoWidth || 200}px;
             max-height: 80px;
           `);
-          
+
           logoWrapper.appendChild(logo);
           header.appendChild(logoWrapper);
         }
-        
+
         // Add header content if available
         if (settings.headerContent) {
           const content = doc.createElement('div');
@@ -524,16 +524,16 @@ export async function applyHeaderFooterToContent(
           content.innerHTML = processText(settings.headerContent);
           header.appendChild(content);
         }
-        
+
         innerContainer.appendChild(header);
       }
-      
+
       // Add content
       const contentDiv = doc.createElement('div');
       contentDiv.setAttribute('style', 'padding: 40px 20px; background-color: #FFFFFF;');
       contentDiv.innerHTML = bodyContent;
       innerContainer.appendChild(contentDiv);
-      
+
       // Add footer if enabled
       if (settings.footerEnabled) {
         const footer = doc.createElement('div');
@@ -544,7 +544,7 @@ export async function applyHeaderFooterToContent(
           font-size: 14px;
           color: ${settings.footerTextColor || '#FFFFFF'};
         `);
-        
+
         // Add footer content if available
         if (settings.footerContent) {
           const content = doc.createElement('div');
@@ -552,12 +552,12 @@ export async function applyHeaderFooterToContent(
           content.innerHTML = processText(settings.footerContent);
           footer.appendChild(content);
         }
-        
+
         // Add social icons if enabled
         if (settings.footerShowSocialIcons && settings.footerSocialLinks?.length > 0) {
           const socialIcons = doc.createElement('div');
           socialIcons.setAttribute('style', 'margin-bottom: 15px;');
-          
+
           settings.footerSocialLinks
             .filter((link: { enabled: boolean }) => link.enabled)
             .forEach((link: { platform: string; url: string }) => {
@@ -581,10 +581,10 @@ export async function applyHeaderFooterToContent(
               icon.textContent = link.platform.charAt(0).toUpperCase();
               socialIcons.appendChild(icon);
             });
-          
+
           footer.appendChild(socialIcons);
         }
-        
+
         // Add company address if enabled
         if (settings.footerShowAddress && settings.footerAddress) {
           const address = doc.createElement('div');
@@ -592,12 +592,12 @@ export async function applyHeaderFooterToContent(
           address.innerHTML = processText(settings.footerAddress);
           footer.appendChild(address);
         }
-        
+
         // Add unsubscribe link if enabled
         if (settings.footerShowUnsubscribe) {
           const unsubscribe = doc.createElement('div');
           unsubscribe.setAttribute('style', 'margin-bottom: 10px; font-size: 12px;');
-          
+
           const link = doc.createElement('a');
           link.setAttribute('href', processText(settings.footerUnsubscribeUrl || '#'));
           link.setAttribute('style', `
@@ -605,11 +605,11 @@ export async function applyHeaderFooterToContent(
             text-decoration: underline;
           `);
           link.textContent = settings.footerUnsubscribeText || 'Unsubscribe';
-          
+
           unsubscribe.appendChild(link);
           footer.appendChild(unsubscribe);
         }
-        
+
         // Add copyright text
         if (settings.footerCopyrightText) {
           const copyright = doc.createElement('div');
@@ -617,15 +617,15 @@ export async function applyHeaderFooterToContent(
           copyright.textContent = processText(settings.footerCopyrightText);
           footer.appendChild(copyright);
         }
-        
+
         innerContainer.appendChild(footer);
       }
-      
+
       // Assemble the structure
       outerContainer.appendChild(innerContainer);
       doc.body.appendChild(outerContainer);
     }
-    
+
     // Convert back to HTML string
     return doc.documentElement.outerHTML;
   } catch (error) {
@@ -633,3 +633,90 @@ export async function applyHeaderFooterToContent(
     return content;
   }
 }
+
+/**
+ * Get complete email template with all parts (content, background, header/footer)
+ * This function combines all template parts into a complete HTML email ready for sending
+ */
+export const getCompleteEmailTemplate = async (templateId: string, variableData: Record<string, any> = {}) => {
+  try {
+    // 1. Get the main template content
+    const templateResponse = await fetch(`/api/templates/${templateId}`);
+    if (!templateResponse.ok) {
+      throw new Error(`Failed to fetch template: ${templateResponse.statusText}`);
+    }
+    const template = await templateResponse.json();
+
+    // 2. Get background settings
+    const backgroundResponse = await fetch(`/api/templates/${templateId}/background`);
+    const background = backgroundResponse.ok ? await backgroundResponse.json() : null;
+
+    // 3. Get header/footer settings
+    const headerFooterResponse = await fetch(`/api/templates/${templateId}/header-footer`);
+    const headerFooter = headerFooterResponse.ok ? await headerFooterResponse.json() : null;
+
+    // 4. Replace variables in the content
+    let content = template.default_content || '';
+    Object.entries(variableData).forEach(([key, value]) => {
+      const regex = new RegExp(`{{\\s*\\.\\s*${key}\\s*}}`, 'g');
+      content = content.replace(regex, String(value || ''));
+    });
+
+    // 5. Build the complete HTML email
+    const bodyBgColor = background?.body_bg_color || '#D9D9D9';
+    const containerBgColor = background?.container_bg_color || '#FFFFFF';
+    const maxWidth = background?.max_width || '650px';
+
+    // Header content
+    const headerContent = headerFooter?.header || '';
+    const footerContent = headerFooter?.footer || '';
+
+    const completeEmail = `
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Email Template</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: ${bodyBgColor};">
+  <div style="width: 100%; margin: 0 auto; background-color: ${bodyBgColor};">
+    <div style="max-width: ${maxWidth}; margin: 0 auto; background-color: ${containerBgColor};">
+      
+      ${headerContent ? `
+      <!-- Header -->
+      <div style="background-color: ${background?.header_bg_color || '#2b8fbe'}; color: white; padding: 20px; text-align: center;">
+        ${headerContent}
+      </div>
+      ` : ''}
+      
+      <!-- Content -->
+      <div style="padding: 40px 20px; background-color: ${background?.content_bg_color || '#FFFFFF'};">
+        ${content}
+      </div>
+      
+      ${footerContent ? `
+      <!-- Footer -->
+      <div style="background-color: ${background?.footer_bg_color || '#2b8fbe'}; color: white; padding: 20px; text-align: center;">
+        ${footerContent}
+      </div>
+      ` : ''}
+      
+    </div>
+  </div>
+</body>
+</html>`;
+
+    return {
+      html: completeEmail,
+      template: template,
+      background: background,
+      headerFooter: headerFooter,
+      variableData: variableData
+    };
+
+  } catch (error) {
+    console.error('Error getting complete email template:', error);
+    throw error;
+  }
+};

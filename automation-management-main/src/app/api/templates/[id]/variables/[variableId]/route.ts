@@ -22,7 +22,21 @@ export async function GET(request: NextRequest, context: any) {
       );
     }
 
-    return NextResponse.json(variable);
+    // Convert snake_case to camelCase for frontend consistency
+    const camelCaseVariable = {
+      id: variable.id,
+      key: variable.key,
+      name: variable.name,
+      type: variable.type,
+      defaultValue: variable.default_value,
+      description: variable.description,
+      required: variable.required,
+      createdAt: variable.created_at,
+      updatedAt: variable.updated_at,
+      emailTemplateId: variable.email_template_id,
+    };
+
+    return NextResponse.json(camelCaseVariable);
   } catch (error) {
     console.error("Error fetching variable:", error);
     return NextResponse.json(
@@ -39,6 +53,7 @@ export async function PUT(request: NextRequest, context: any) {
     const supabase = await createClient();
     const body = await request.json();
 
+    // Extract fields from the request body (camelCase from frontend)
     const { key, name, type, defaultValue, description, required } = body;
 
     // Check if variable exists
@@ -74,16 +89,17 @@ export async function PUT(request: NextRequest, context: any) {
       }
     }
 
+    // Update with snake_case field names for database
     const { data: updated, error: updateError } = await supabase
       .from("template_variable")
       .update({
         key: key ?? existingVariable.key,
         name: name ?? existingVariable.name,
         type: type ?? existingVariable.type,
-        defaultValue:
+        default_value:
           defaultValue !== undefined
             ? defaultValue
-            : existingVariable.defaultValue,
+            : existingVariable.default_value,
         description:
           description !== undefined
             ? description
@@ -98,7 +114,21 @@ export async function PUT(request: NextRequest, context: any) {
       throw updateError;
     }
 
-    return NextResponse.json(updated);
+    // Convert the response back to camelCase for frontend consistency
+    const camelCaseVariable = {
+      id: updated.id,
+      key: updated.key,
+      name: updated.name,
+      type: updated.type,
+      defaultValue: updated.default_value,
+      description: updated.description,
+      required: updated.required,
+      createdAt: updated.created_at,
+      updatedAt: updated.updated_at,
+      emailTemplateId: updated.email_template_id,
+    };
+
+    return NextResponse.json(camelCaseVariable);
   } catch (error) {
     console.error("Error updating variable:", error);
     return NextResponse.json(

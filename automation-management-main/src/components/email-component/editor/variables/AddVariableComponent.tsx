@@ -1,9 +1,30 @@
-import React, { useState } from 'react';
-import { Button, Input, Modal, Form, message, Select, Checkbox  } from 'antd';
-import { PlusOutlined, LoadingOutlined } from '@ant-design/icons';
+import React, { useState, useCallback } from 'react';
+import { Plus, Loader2 } from 'lucide-react';
 import { addVariable } from '@/services/emailTemplateService';
 
-const { Option } = Select;
+// Radix UI and shadcn/ui imports
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Checkbox } from '@/components/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface AddVariableComponentProps {
   existingVariables: string[];
@@ -16,9 +37,23 @@ const AddVariableComponent: React.FC<AddVariableComponentProps> = ({
   onAddVariable,
   templateId
 }) => {
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [form] = Form.useForm();
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [formattedVariableName, setFormattedVariableName] = useState('');
+  const [formData, setFormData] = useState({
+    variableName: '',
+    displayName: '',
+    variableType: 'TEXT' as 'TEXT' | 'EMAIL' | 'NUMBER' | 'DATE' | 'BOOLEAN' | 'URL',
+    defaultValue: '',
+    description: '',
+    required: false
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [toast, setToast] = useState<{ open: boolean, message: string, severity: 'success' | 'error' }>({
+    open: false,
+    message: '',
+    severity: 'success'
+  });
 
   // Format a variable key to follow conventions
   const formatVariableKey = (input: string) => {
@@ -30,161 +65,243 @@ const AddVariableComponent: React.FC<AddVariableComponentProps> = ({
       .replace(/^\w/, c => c.toLowerCase()); // Start with lowercase
   };
 
-  const validateKeyUniqueness = (_: any, value: string) => {
-    if (!value) return Promise.resolve();
-    
+  const validateKeyUniqueness = (value: string) => {
+    if (!value) return '';
+
     const exists = existingVariables.includes(value);
-    return exists 
-      ? Promise.reject(new Error('This variable already exists')) 
-      : Promise.resolve();
+    return exists ? 'This variable already exists' : '';
   };
 
-  const showModal = () => {
-    setIsModalVisible(true);
-    form.resetFields();
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+    if (!formData.variableName.trim()) {
+      newErrors.variableName = 'Please input a variable name';
+    } else {
+      const keyError = validateKeyUniqueness(formattedVariableName || formatVariableKey(formData.variableName));
+      if (keyError) {
+        newErrors.variableName = keyError;
+      }
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
-  const handleCancel = () => {
-    setIsModalVisible(false);
+  const handleInputChange = (field: string, value: string | boolean) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+
+    if (field === 'variableName') {
+      const formattedName = formatVariableKey(value as string);
+      setFormattedVariableName(formattedName);
+    }
+
+    // Clear error when user starts typing
+    if (errors[field]) {
+      setErrors(prev => ({ ...prev, [field]: '' }));
+    }
+  };
+
+  const resetForm = () => {
+    setFormData({
+      variableName: '',
+      displayName: '',
+      variableType: 'TEXT',
+      defaultValue: '',
+      description: '',
+      required: false
+    });
+    setFormattedVariableName('');
+    setErrors({});
+  };
+
+  const showToast = (severity: 'success' | 'error', message: string) => {
+    setToast({ open: true, message, severity });
+  };
+
+  const handleToastClose = () => {
+    setToast(prev => ({ ...prev, open: false }));
   };
 
   const handleSubmit = async () => {
+    if (!validateForm()) return;
+
     try {
-      const values = await form.validateFields();
       setLoading(true);
-      
-      const variableName = formatVariableKey(values.variableName);
-      
+
+      // Use the formatted variable name from state, or format the form value as fallback
+      const variableName = formattedVariableName || formatVariableKey(formData.variableName);
+
       // If templateId is provided, save to database
       if (templateId) {
         try {
           await addVariable(templateId, {
             key: variableName,
-            name: values.displayName || variableName.charAt(0).toUpperCase() + variableName.slice(1).replace(/([A-Z])/g, ' $1').trim(),
-            type: values.variableType,
-            required: values.required || false,
-            description: values.description || null,
-            defaultValue: values.defaultValue || null
+            name: formData.displayName || variableName.charAt(0).toUpperCase() + variableName.slice(1).replace(/([A-Z])/g, ' $1').trim(),
+            type: formData.variableType,
+            required: formData.required,
+            description: formData.description || null,
+            defaultValue: formData.defaultValue || null
           });
-          
-          message.success(`Variable {{.${variableName}}} added to database successfully`);
+
+          showToast('success', `Variable {{.${variableName}}} added to database successfully`);
         } catch (error) {
           console.error('Error adding variable to database:', error);
-          message.error('Failed to add variable to database');
+          showToast('error', 'Failed to add variable to database');
           setLoading(false);
           return;
         }
       }
-      
+
       // Update local state
       onAddVariable(variableName);
-      setIsModalVisible(false);
-      form.resetFields();
+      setIsModalOpen(false);
+      resetForm();
       setLoading(false);
-    } catch (info) {
-      console.log('Validate Failed:', info);
+    } catch (error) {
+      console.error('Error in handleSubmit:', error);
+      setLoading(false);
     }
   };
 
   return (
     <>
-      <Button 
-        type="dashed" 
-        icon={<PlusOutlined />} 
-        onClick={showModal}
-        className="mb-4"
-      >
-        Add New Variable
-      </Button>
-      
-      <Modal
-        title="Add New Variable"
-        open={isModalVisible}
-        onCancel={handleCancel}
-        onOk={handleSubmit}
-        okText="Add"
-        confirmLoading={loading}
-      >
-        <Form
-          form={form}
-          layout="vertical"
-        >
-          <Form.Item
-            label="Variable Name (Key)"
-            name="variableName"
-            rules={[
-              { required: true, message: 'Please input a variable name' },
-              { validator: validateKeyUniqueness }
-            ]}
-            help="This will be converted to camelCase format automatically"
-          >
-            <Input 
-              placeholder="e.g. firstName, companyName, orderDate" 
-              onChange={(e) => {
-                // Auto-format the name as the user types
-                const formattedName = formatVariableKey(e.target.value);
-                form.setFieldValue('variableName', formattedName);
-              }}
-            />
-          </Form.Item>
-          
-          <Form.Item
-            label="Display Name"
-            name="displayName"
-            help="Human-readable name for this variable"
-          >
-            <Input placeholder="e.g. First Name, Company Name" />
-          </Form.Item>
-          
-          <Form.Item
-            label="Variable Type"
-            name="variableType"
-            initialValue="TEXT"
-          >
-            <Select>
-              <Option value="TEXT">Text</Option>
-              <Option value="EMAIL">Email</Option>
-              <Option value="NUMBER">Number</Option>
-              <Option value="DATE">Date</Option>
-              <Option value="BOOLEAN">Yes/No</Option>
-              <Option value="URL">URL</Option>
-            </Select>
-          </Form.Item>
-          
-          <Form.Item
-            label="Default Value"
-            name="defaultValue"
-          >
-            <Input placeholder="Default value when no data is provided" />
-          </Form.Item>
-          
-          <Form.Item
-            label="Description"
-            name="description"
-          >
-            <Input.TextArea 
-              placeholder="Optional description of what this variable is used for"
-              rows={2}
-            />
-          </Form.Item>
-          
-          <Form.Item
-            name="required"
-            valuePropName="checked"
-          >
-            <Checkbox>Required variable</Checkbox>
-          </Form.Item>
-          
-          <div className="text-gray-500 text-sm">
-            <p>This variable will be available in your template using:</p>
-            <code className="bg-blue-50 text-blue-700 px-2 py-1 rounded">
-              {'{{.'}
-              {form.getFieldValue('variableName') || 'variableName'}
-              {'}}'}
-            </code>
+      <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+        <DialogTrigger asChild>
+          <Button variant="outline" className="mb-4">
+            <Plus className="mr-2 h-4 w-4" />
+            Add New Variable
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Add New Variable</DialogTitle>
+            <DialogDescription>
+              Create a new variable that can be used in your email template.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="variableName">Variable Name (Key)</Label>
+              <Input
+                id="variableName"
+                placeholder="e.g. firstName, companyName, orderDate"
+                value={formData.variableName}
+                onChange={(e) => handleInputChange('variableName', e.target.value)}
+                className={errors.variableName ? 'border-red-500' : ''}
+              />
+              {errors.variableName && (
+                <p className="text-sm text-red-500">{errors.variableName}</p>
+              )}
+              <p className="text-xs text-gray-500">
+                This will be converted to camelCase format automatically
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="displayName">Display Name</Label>
+              <Input
+                id="displayName"
+                placeholder="e.g. First Name, Company Name"
+                value={formData.displayName}
+                onChange={(e) => handleInputChange('displayName', e.target.value)}
+              />
+              <p className="text-xs text-gray-500">
+                Human-readable name for this variable
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="variableType">Variable Type</Label>
+              <Select
+                value={formData.variableType}
+                onValueChange={(value) => handleInputChange('variableType', value as 'TEXT' | 'EMAIL' | 'NUMBER' | 'DATE' | 'BOOLEAN' | 'URL')}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Select variable type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="TEXT">Text</SelectItem>
+                  <SelectItem value="EMAIL">Email</SelectItem>
+                  <SelectItem value="NUMBER">Number</SelectItem>
+                  <SelectItem value="DATE">Date</SelectItem>
+                  <SelectItem value="BOOLEAN">Yes/No</SelectItem>
+                  <SelectItem value="URL">URL</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="defaultValue">Default Value</Label>
+              <Input
+                id="defaultValue"
+                placeholder="Default value when no data is provided"
+                value={formData.defaultValue}
+                onChange={(e) => handleInputChange('defaultValue', e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="description">Description</Label>
+              <Textarea
+                id="description"
+                placeholder="Optional description of what this variable is used for"
+                value={formData.description}
+                onChange={(e) => handleInputChange('description', e.target.value)}
+                rows={2}
+              />
+            </div>
+
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="required"
+                checked={formData.required}
+                onCheckedChange={(checked) => handleInputChange('required', checked as boolean)}
+              />
+              <Label htmlFor="required" className="text-sm font-normal">
+                Required variable
+              </Label>
+            </div>
+
+            <div className="bg-gray-50 p-3 rounded-md">
+              <p className="text-sm text-gray-600 mb-2">
+                This variable will be available in your template using:
+              </p>
+              <code className="bg-blue-50 text-blue-700 px-2 py-1 rounded text-sm font-mono">
+                {'{{.'}
+                {formattedVariableName || formData.variableName || 'variableName'}
+                {'}}'}
+              </code>
+            </div>
           </div>
-        </Form>
-      </Modal>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSubmit} disabled={loading}>
+              {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              Add
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Toast Notification */}
+      <Dialog open={toast.open} onOpenChange={handleToastClose}>
+        <DialogContent className="sm:max-w-[400px]">
+          <DialogHeader>
+            <DialogTitle>Notification</DialogTitle>
+          </DialogHeader>
+          <Alert variant={toast.severity === 'error' ? 'destructive' : 'default'}>
+            <AlertTitle>{toast.severity === 'success' ? 'Success' : 'Error'}</AlertTitle>
+            <AlertDescription>{toast.message}</AlertDescription>
+          </Alert>
+          <DialogFooter>
+            <Button onClick={handleToastClose}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };

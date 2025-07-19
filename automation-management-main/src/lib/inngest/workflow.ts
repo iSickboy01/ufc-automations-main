@@ -14,23 +14,23 @@ const workflowEngine = new Engine({
   ],
   loader: async (event) => {
     const workflow = await loadWorkflow(event);
-    
+
     // Debug: Log the loaded workflow structure
     console.log("=== LOADED WORKFLOW DEBUG ===");
     console.log("Event data:", JSON.stringify(event.data, null, 2));
     console.log("Workflow actions:", JSON.stringify(workflow.actions, null, 2));
     console.log("Workflow edges:", JSON.stringify(workflow.edges, null, 2));
-    
+
     // Check if any actions have built-in edges
     workflow.actions.forEach(action => {
       if (action.kind === "custom:if") {
-        console.log(`Action ${action.id} (${action.kind}) has built-in edges:`, 
+        console.log(`Action ${action.id} (${action.kind}) has built-in edges:`,
           JSON.stringify(customIfElseAction.edges, null, 2));
       }
     });
-    
+
     console.log("=== END WORKFLOW DEBUG ===");
-    
+
     return workflow;
   },
 });
@@ -44,12 +44,13 @@ export default inngest.createFunction(
     { event: "employee_tag_form.submitted" },
     { event: "employee_info_form.submitted" },
     { event: "recover_employee_key_form.submitted" },
+    { event: "new_member.created" },
   ],
   async ({ event, step }) => {
     console.log("=== WORKFLOW EXECUTION START ===");
     console.log("Event:", event.name);
     console.log("Event data:", JSON.stringify(event.data, null, 2));
-    
+
     // Add step interceptor to see what's being executed
     const originalRun = step.run.bind(step);
     const debugStep = {
@@ -65,9 +66,9 @@ export default inngest.createFunction(
         return result;
       }
     };
-    
+
     await workflowEngine.run({ event, step: debugStep });
-    
+
     console.log("=== WORKFLOW EXECUTION END ===");
   }
 );

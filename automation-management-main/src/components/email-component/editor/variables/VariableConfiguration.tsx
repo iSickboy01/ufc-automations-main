@@ -1,14 +1,18 @@
 "use client"
 import React, { useState, useEffect } from 'react';
-import { Card, Typography, Button, Input, Select, Space, Table, Modal, Form, Divider, Tooltip, Alert } from 'antd';
-import { PlusOutlined, DeleteOutlined, EditOutlined, InfoCircleOutlined } from '@ant-design/icons';
-import type { TableProps } from 'antd';
+import { Plus, Edit, Trash2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import * as Tooltip from '@radix-ui/react-tooltip';
 
-const { Title, Text, Paragraph } = Typography;
-const { Option } = Select;
-
-// Define variable type options
-type VariableType = 'text' | 'date' | 'number' | 'email' | 'url' | 'boolean';
+// Variable types
+const VARIABLE_TYPES = ['TEXT', 'EMAIL', 'NUMBER', 'DATE', 'BOOLEAN', 'URL'] as const;
+type VariableType = typeof VARIABLE_TYPES[number];
 
 interface CustomVariable {
   id: string;
@@ -31,10 +35,23 @@ const VariableConfiguration: React.FC<VariableConfigurationProps> = ({
   templateId = 'default',
 }) => {
   const [variables, setVariables] = useState<CustomVariable[]>([]);
-  const [isModalVisible, setIsModalVisible] = useState(false);
-  const [form] = Form.useForm();
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVariable, setEditingVariable] = useState<CustomVariable | null>(null);
-  
+  const [formData, setFormData] = useState<Omit<CustomVariable, 'id'>>({
+    name: '',
+    key: '',
+    type: 'TEXT',
+    defaultValue: '',
+    description: '',
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [toast, setToast] = useState<{ open: boolean, message: string, severity: 'success' | 'error' | 'info' }>({
+    open: false,
+    message: '',
+    severity: 'success',
+  });
+  const [deleteConfirm, setDeleteConfirm] = useState<{ open: boolean, id: string | null }>({ open: false, id: null });
+
   // Load saved variables from localStorage on component mount
   useEffect(() => {
     const savedVariables = localStorage.getItem(`custom-variables-${templateId}`);
@@ -51,7 +68,7 @@ const VariableConfiguration: React.FC<VariableConfigurationProps> = ({
         id: `var-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
         name: v.charAt(0).toUpperCase() + v.slice(1).replace(/([A-Z])/g, ' $1').trim(),
         key: v,
-        type: 'text' as VariableType,
+        type: 'TEXT' as VariableType,
         defaultValue: '',
         description: ''
       }));
@@ -62,284 +79,291 @@ const VariableConfiguration: React.FC<VariableConfigurationProps> = ({
   // Update localStorage and notify parent when variables change
   useEffect(() => {
     localStorage.setItem(`custom-variables-${templateId}`, JSON.stringify(variables));
-    
     if (onVariablesChange) {
-      // Extract just the keys for the parent component
       const variableKeys = variables.map(v => v.key);
       onVariablesChange(variableKeys);
     }
   }, [variables, templateId, onVariablesChange]);
 
-  const showModal = (variable?: CustomVariable) => {
+  const openModal = (variable?: CustomVariable) => {
     if (variable) {
       setEditingVariable(variable);
-      form.setFieldsValue(variable);
+      setFormData({
+        name: variable.name,
+        key: variable.key,
+        type: variable.type,
+        defaultValue: variable.defaultValue,
+        description: variable.description || '',
+      });
     } else {
       setEditingVariable(null);
-      form.resetFields();
+      setFormData({ name: '', key: '', type: 'TEXT', defaultValue: '', description: '' });
     }
-    setIsModalVisible(true);
+    setErrors({});
+    setIsModalOpen(true);
   };
 
-  const handleCancel = () => {
-    setIsModalVisible(false);
-    form.resetFields();
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setErrors({});
   };
 
-  const handleSubmit = () => {
-    form.validateFields()
-      .then(values => {
-        const newVariable: CustomVariable = {
-          id: editingVariable?.id || `var-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-          name: values.name,
-          key: values.key,
-          type: values.type,
-          defaultValue: values.defaultValue || '',
-          description: values.description || '',
-        };
-
-        if (editingVariable) {
-          // Update existing variable
-          setVariables(prev => prev.map(v => v.id === editingVariable.id ? newVariable : v));
-        } else {
-          // Add new variable
-          setVariables(prev => [...prev, newVariable]);
-        }
-
-        setIsModalVisible(false);
-        form.resetFields();
-      })
-      .catch(info => {
-        console.log('Validate Failed:', info);
-      });
-  };
-
-  const handleDelete = (id: string) => {
-    Modal.confirm({
-      title: 'Are you sure you want to delete this variable?',
-      content: 'This will remove the variable from your template. Any instances of this variable in your template will need to be updated manually.',
-      okText: 'Yes, Delete',
-      okType: 'danger',
-      cancelText: 'Cancel',
-      onOk() {
-        setVariables(prev => prev.filter(v => v.id !== id));
-      },
-    });
-  };
-
-  // Format a variable key to follow conventions
   const formatVariableKey = (input: string) => {
     return input
       .trim()
-      .replace(/\s+/g, '_')      // Replace spaces with underscores
-      .replace(/[^a-zA-Z0-9_]/g, '') // Remove special characters
-      .replace(/^[0-9]/, '')     // Ensure doesn't start with a number
-      .toLowerCase();            // Convert to lowercase
+      .replace(/\s+/g, '_')
+      .replace(/[^a-zA-Z0-9_]/g, '')
+      .replace(/^[0-9]/, '')
+      .toLowerCase();
   };
 
-  const validateKeyUniqueness = (_: any, value: string) => {
-    if (!value) return Promise.resolve();
-    
-    // Skip validation for the current editing variable
-    if (editingVariable && editingVariable.key === value) {
-      return Promise.resolve();
-    }
-    
+  const validateKeyUniqueness = (value: string) => {
+    if (!value) return '';
+    if (editingVariable && editingVariable.key === value) return '';
     const exists = variables.some(v => v.key === value);
-    return exists 
-      ? Promise.reject(new Error('This variable key already exists')) 
-      : Promise.resolve();
+    return exists ? 'This variable key already exists' : '';
   };
 
-  // Table columns configuration
-  const columns: TableProps<CustomVariable>['columns'] = [
-    {
-      title: 'Variable Name',
-      dataIndex: 'name',
-      key: 'name',
-      render: (text: string, record: CustomVariable) => (
-        <Space>
-          <Text strong>{text}</Text>
-          {record.description && (
-            <Tooltip title={record.description}>
-              <InfoCircleOutlined style={{ color: '#1890ff' }} />
-            </Tooltip>
-          )}
-        </Space>
-      ),
-    },
-    {
-      title: 'Key',
-      dataIndex: 'key',
-      key: 'key',
-      render: (text: string) => (
-        <code className="bg-gray-100 px-2 py-1 rounded">
-          {`{{.${text}}}`}
-        </code>
-      ),
-    },
-    {
-      title: 'Type',
-      dataIndex: 'type',
-      key: 'type',
-      render: (type: VariableType) => (
-        <Tag color={
-          type === 'text' ? 'blue' :
-          type === 'date' ? 'green' :
-          type === 'number' ? 'purple' :
-          type === 'email' ? 'cyan' :
-          type === 'url' ? 'geekblue' : 'orange'
-        }>
-          {type.charAt(0).toUpperCase() + type.slice(1)}
-        </Tag>
-      ),
-    },
-    {
-      title: 'Default Value',
-      dataIndex: 'defaultValue',
-      key: 'defaultValue',
-      render: (text: string, record: CustomVariable) => (
-        text ? <Text>{text}</Text> : <Text type="secondary">None</Text>
-      ),
-    },
-    {
-      title: 'Actions',
-      key: 'actions',
-      render: (_: any, record: CustomVariable) => (
-        <Space>
-          <Button 
-            icon={<EditOutlined />} 
-            size="small" 
-            onClick={() => showModal(record)}
-          />
-          <Button 
-            icon={<DeleteOutlined />} 
-            size="small" 
-            danger
-            onClick={() => handleDelete(record.id)}
-          />
-        </Space>
-      ),
-    },
-  ];
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+    if (!formData.name.trim()) newErrors.name = 'Please input a display name';
+    if (!formData.key.trim()) {
+      newErrors.key = 'Please input a key';
+    } else {
+      const keyError = validateKeyUniqueness(formData.key);
+      if (keyError) newErrors.key = keyError;
+    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
-  // For the Tag component in the Type column
-  const Tag = ({ children, color }: { children: React.ReactNode, color: string }) => (
-    <span className={`px-2 py-0.5 rounded-full text-xs font-medium bg-${color}-100 text-${color}-800`}>
-      {children}
-    </span>
-  );
+  const handleInputChange = (field: keyof typeof formData, value: string) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+    if (field === 'key') {
+      const formattedKey = formatVariableKey(value);
+      setFormData(prev => ({ ...prev, key: formattedKey }));
+    }
+    if (errors[field]) setErrors(prev => ({ ...prev, [field]: '' }));
+  };
+
+  const handleSubmit = () => {
+    if (!validateForm()) return;
+    const newVariable: CustomVariable = {
+      id: editingVariable?.id || `var-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      name: formData.name,
+      key: formData.key,
+      type: formData.type,
+      defaultValue: formData.defaultValue || '',
+      description: formData.description || '',
+    };
+    if (editingVariable) {
+      setVariables(prev => prev.map(v => v.id === editingVariable.id ? newVariable : v));
+      setToast({ open: true, message: 'Variable updated successfully', severity: 'success' });
+    } else {
+      setVariables(prev => [...prev, newVariable]);
+      setToast({ open: true, message: 'Variable added successfully', severity: 'success' });
+    }
+    setIsModalOpen(false);
+  };
+
+  const handleDelete = (id: string) => {
+    setDeleteConfirm({ open: true, id });
+  };
+
+  const confirmDelete = () => {
+    if (deleteConfirm.id) {
+      setVariables(prev => prev.filter(v => v.id !== deleteConfirm.id));
+      setToast({ open: true, message: 'Variable deleted successfully', severity: 'success' });
+    }
+    setDeleteConfirm({ open: false, id: null });
+  };
+
+  const cancelDelete = () => {
+    setDeleteConfirm({ open: false, id: null });
+  };
+
+  const handleToastClose = () => {
+    setToast(prev => ({ ...prev, open: false }));
+  };
 
   return (
-    <Card className="shadow-lg rounded-lg border-0 mb-6">
+    <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
       <div className="flex justify-between items-center mb-4">
-        <Title level={4} className="mb-0">Template Variables</Title>
-        <Button 
-          type="primary" 
-          icon={<PlusOutlined />} 
-          onClick={() => showModal()}
-        >
-          Add Variable
-        </Button>
+        <h4 className="text-lg font-bold">Template Variables</h4>
+        <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
+          <DialogTrigger asChild>
+            <Button variant="default" onClick={() => openModal()}>
+              <Plus className="mr-2 h-4 w-4" /> Add Variable
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle>{editingVariable ? 'Edit Variable' : 'Add New Variable'}</DialogTitle>
+              <DialogDescription>
+                {editingVariable ? 'Edit the details of your variable.' : 'Add a new variable to your template.'}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2 max-h-[70vh] overflow-y-auto">
+              <div className="space-y-2">
+                <Label htmlFor="name">Variable Name</Label>
+                <Input
+                  id="name"
+                  placeholder="e.g. First Name"
+                  value={formData.name}
+                  onChange={e => handleInputChange('name', e.target.value)}
+                  className={errors.name ? 'border-red-500' : ''}
+                />
+                {errors.name && <p className="text-sm text-red-500">{errors.name}</p>}
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="key">Variable Key</Label>
+                <Input
+                  id="key"
+                  placeholder="e.g. first_name"
+                  value={formData.key}
+                  onChange={e => handleInputChange('key', e.target.value)}
+                  className={errors.key ? 'border-red-500' : ''}
+                />
+                {errors.key && <p className="text-sm text-red-500">{errors.key}</p>}
+                <p className="text-xs text-gray-500">This is how you'll reference the variable in your template</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="type">Type</Label>
+                <Select value={formData.type} onValueChange={value => handleInputChange('type', value)}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {VARIABLE_TYPES.map(type => (
+                      <SelectItem key={type} value={type}>{type.charAt(0) + type.slice(1).toLowerCase()}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="defaultValue">Default Value</Label>
+                <Input
+                  id="defaultValue"
+                  placeholder="Default value when no data is provided"
+                  value={formData.defaultValue}
+                  onChange={e => handleInputChange('defaultValue', e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  placeholder="Optional description of the variable purpose"
+                  value={formData.description}
+                  onChange={e => handleInputChange('description', e.target.value)}
+                  rows={2}
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={closeModal}>Cancel</Button>
+              <Button variant="default" onClick={handleSubmit}>{editingVariable ? 'Update' : 'Add'}</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
-      
       {variables.length === 0 ? (
-        <Alert
-          message="No custom variables"
-          description="Add variables to personalize your email templates. Variables can be inserted in your email content using the format {{.variableName}}."
-          type="info"
-          showIcon
-        />
+        <Alert className="mb-4">
+          <AlertTitle>No custom variables</AlertTitle>
+          <AlertDescription>
+            Add variables to personalize your email templates. Variables can be inserted in your email content using the format <code>{'{{.variableName}}'}</code>.
+          </AlertDescription>
+        </Alert>
       ) : (
-        <Table 
-          dataSource={variables} 
-          columns={columns} 
-          rowKey="id"
-          pagination={false}
-          size="middle"
-          className="mb-4"
-        />
+        <div className="overflow-x-auto">
+          <table className="min-w-full divide-y divide-gray-200">
+            <thead>
+              <tr>
+                <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Variable Name</th>
+                <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Key</th>
+                <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Default Value</th>
+                <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="bg-white divide-y divide-gray-100">
+              {variables.map(variable => (
+                <tr key={variable.id}>
+                  <td className="px-4 py-2 font-semibold text-gray-800">
+                    <div className="flex items-center gap-2">
+                      {variable.name}
+                      {variable.description && (
+                        <Tooltip.Root>
+                          <Tooltip.Trigger asChild>
+                            <span className="text-blue-500 cursor-pointer">
+                              <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="#3b82f6" strokeWidth="2" /><text x="12" y="16" textAnchor="middle" fontSize="12" fill="#3b82f6">i</text></svg>
+                            </span>
+                          </Tooltip.Trigger>
+                          <Tooltip.Content side="top" className="bg-white p-2 rounded shadow text-xs text-gray-700">
+                            {variable.description}
+                          </Tooltip.Content>
+                        </Tooltip.Root>
+                      )}
+                    </div>
+                  </td>
+                  <td className="px-4 py-2">
+                    <code className="bg-gray-100 px-2 py-1 rounded">{`{{.${variable.key}}}`}</code>
+                  </td>
+                  <td className="px-4 py-2">
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800`}>
+                      {variable.type.charAt(0) + variable.type.slice(1).toLowerCase()}
+                    </span>
+                  </td>
+                  <td className="px-4 py-2">
+                    {variable.defaultValue ? variable.defaultValue : <span className="text-gray-400">None</span>}
+                  </td>
+                  <td className="px-4 py-2">
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="sm" onClick={() => openModal(variable)}><Edit className="h-4 w-4" /></Button>
+                      <Button variant="ghost" size="sm" onClick={() => handleDelete(variable.id)}><Trash2 className="h-4 w-4 text-red-600" /></Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
-      
-      <Paragraph className="mt-4 text-sm text-gray-500">
-        <InfoCircleOutlined className="mr-2" />
-        Variables can be used throughout your email template using the format <code>{'{{.variableName}}'}</code>.
-        Add custom variables to make your templates more flexible and dynamic.
-      </Paragraph>
-      
-      <Modal
-        title={editingVariable ? "Edit Variable" : "Add New Variable"}
-        open={isModalVisible}
-        onCancel={handleCancel}
-        onOk={handleSubmit}
-        okText={editingVariable ? "Update" : "Add"}
-      >
-        <Form
-          form={form}
-          layout="vertical"
-        >
-          <Form.Item
-            label="Variable Name"
-            name="name"
-            rules={[{ required: true, message: 'Please input a display name' }]}
-          >
-            <Input placeholder="e.g. First Name" />
-          </Form.Item>
-          
-          <Form.Item
-            label="Variable Key"
-            name="key"
-            rules={[
-              { required: true, message: 'Please input a key' },
-              { validator: validateKeyUniqueness }
-            ]}
-            help="This is how you'll reference the variable in your template"
-          >
-            <Input 
-              placeholder="e.g. firstName" 
-              onChange={(e) => {
-                // Auto-format the key as the user types
-                const formattedKey = formatVariableKey(e.target.value);
-                form.setFieldValue('key', formattedKey);
-              }}
-            />
-          </Form.Item>
-          
-          <Form.Item
-            label="Variable Type"
-            name="type"
-            initialValue="text"
-            rules={[{ required: true }]}
-          >
-            <Select>
-              <Option value="text">Text</Option>
-              <Option value="date">Date</Option>
-              <Option value="number">Number</Option>
-              <Option value="email">Email</Option>
-              <Option value="url">URL</Option>
-              <Option value="boolean">Yes/No</Option>
-            </Select>
-          </Form.Item>
-          
-          <Form.Item
-            label="Default Value"
-            name="defaultValue"
-          >
-            <Input placeholder="Default value when no data is provided" />
-          </Form.Item>
-          
-          <Form.Item
-            label="Description"
-            name="description"
-          >
-            <Input.TextArea 
-              placeholder="Optional description of the variable purpose"
-              rows={2}
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
-    </Card>
+      <p className="mt-4 text-sm text-gray-500 flex items-center gap-2">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="#3b82f6" strokeWidth="2" /><text x="12" y="16" textAnchor="middle" fontSize="12" fill="#3b82f6">i</text></svg>
+        Variables can be used throughout your email template using the format <code>{'{{.variableName}}'}</code>. Add custom variables to make your templates more flexible and dynamic.
+      </p>
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteConfirm.open} onOpenChange={cancelDelete}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Variable</DialogTitle>
+            <DialogDescription>Are you sure you want to delete this variable? This will remove the variable from your template. Any instances of this variable in your template will need to be updated manually.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={cancelDelete}>Cancel</Button>
+            <Button variant="destructive" onClick={confirmDelete}>Delete</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* Toast Notification */}
+      {toast.open && (
+        <Dialog open={toast.open} onOpenChange={handleToastClose}>
+          <DialogContent className="sm:max-w-[400px]">
+            <DialogHeader>
+              <DialogTitle>Notification</DialogTitle>
+            </DialogHeader>
+            <Alert variant={toast.severity === 'error' ? 'destructive' : 'default'}>
+              <AlertTitle>{toast.severity === 'success' ? 'Success' : 'Error'}</AlertTitle>
+              <AlertDescription>{toast.message}</AlertDescription>
+            </Alert>
+            <DialogFooter>
+              <Button onClick={handleToastClose}>Close</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      )}
+    </div>
   );
 };
 

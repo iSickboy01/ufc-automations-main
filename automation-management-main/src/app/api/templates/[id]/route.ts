@@ -23,7 +23,22 @@ export async function GET(request: NextRequest, context: any) {
     return NextResponse.json({ error: "Template not found" }, { status: 404 });
   }
 
-  return NextResponse.json(template);
+  // Transform snake_case to camelCase for frontend compatibility
+  const transformedTemplate = {
+    id: template.id,
+    name: template.name,
+    description: template.description,
+    defaultContent: template.default_content, // Transform snake_case to camelCase
+    createdAt: template.created_at,
+    updatedAt: template.updated_at,
+    userId: template.user_id,
+    isSystem: template.is_system,
+    foldererId: template.folderer_id,
+    variables: template.variables || [],
+    previewData: template.previewData || []
+  };
+
+  return NextResponse.json(transformedTemplate);
 }
 
 // PUT /api/templates/:id - Update template
@@ -118,7 +133,22 @@ export async function PUT(request: NextRequest, context: any) {
 
     if (refetchError) throw refetchError;
 
-    return NextResponse.json(refreshedTemplate);
+    // Transform snake_case to camelCase for frontend compatibility
+    const transformedTemplate = {
+      id: refreshedTemplate.id,
+      name: refreshedTemplate.name,
+      description: refreshedTemplate.description,
+      defaultContent: refreshedTemplate.default_content, // Transform snake_case to camelCase
+      createdAt: refreshedTemplate.created_at,
+      updatedAt: refreshedTemplate.updated_at,
+      userId: refreshedTemplate.user_id,
+      isSystem: refreshedTemplate.is_system,
+      foldererId: refreshedTemplate.folderer_id,
+      variables: refreshedTemplate.variables || [],
+      previewData: refreshedTemplate.previewData || []
+    };
+
+    return NextResponse.json(transformedTemplate);
   } catch (error) {
     console.error("Error updating template:", error);
     return NextResponse.json(

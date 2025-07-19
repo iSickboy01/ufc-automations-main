@@ -1,41 +1,123 @@
+export const runtime = 'nodejs';
 import { type EngineAction, type WorkflowAction } from "@inngest/workflow-kit";
 import { createClient } from '@/lib/supabase/server';
 import { actions } from "./workflowActions";
 import { inngest } from "./client";
+import { assembleEmailHtml, replaceTemplateVariables } from '@/lib/utils';
+
+// Add SendGrid import and setup
+import sgMail from '@sendgrid/mail';
+sgMail.setApiKey(process.env.SENDGRID_API_KEY!);
 
 export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
   {
     // Send Email Action
     ...actions[0],
     handler: async ({ event, step, workflowAction }) => {
-      await step.run("send-email", async () => {
-        // Simulate email sending logic
-        // In a real implementation, you would integrate with an email service
-        // like SendGrid, AWS SES, Nodemailer, etc.
-        
-        console.log("Email successfully sent");
-        
-        // You could access form data from event.data if needed
-        // console.log("Form data:", event.data);
-        
-        return { success: true, message: "Email sent successfully" };
+      return await step.run("send-email", async () => {
+        const supabase = await createClient();
+        const templateId = workflowAction.inputs?.template;
+        const to = workflowAction.inputs?.to;
+        const subject = workflowAction.inputs?.subject || 'Notification';
+        const eventData = event.data || {};
+
+        console.log('[Send Email] templateId:', templateId);
+        console.log('[Send Email] to:', to);
+        console.log('[Send Email] subject:', subject);
+
+        if (!templateId || !to) {
+          console.error('[Send Email] Missing template ID or recipient email');
+          throw new Error("Missing template ID or recipient email");
+        }
+
+        // Fetch template content
+        const { data: template, error: templateError } = await supabase
+          .from('email_template')
+          .select('default_content, id')
+          .eq('id', templateId)
+          .single();
+        console.log('[Send Email] Template fetch result:', template, templateError);
+        if (templateError || !template) {
+          console.error('[Send Email] Email template not found:', templateId, templateError);
+          throw new Error('Email template not found');
+        }
+
+        // Fetch background settings
+        const { data: background, error: bgError } = await supabase
+          .from('email_template_background')
+          .select('*')
+          .eq('email_template_id', templateId)
+          .single();
+        console.log('[Send Email] Background fetch result:', background, bgError);
+        if (bgError || !background) {
+          console.error('[Send Email] Email template background not found:', templateId, bgError);
+          throw new Error('Email template background not found');
+        }
+
+        // Fetch header/footer settings
+        const { data: headerFooter, error: hfError } = await supabase
+          .from('email_template_header_footer')
+          .select('*')
+          .eq('email_template_id', templateId)
+          .single();
+        console.log('[Send Email] Header/Footer fetch result:', headerFooter, hfError);
+        if (hfError || !headerFooter) {
+          console.error('[Send Email] Email template header/footer not found:', templateId, hfError);
+          throw new Error('Email template header/footer not found');
+        }
+
+        // Use the settings object from the header_footer row (JSONB column)
+        const settings = headerFooter?.settings && typeof headerFooter.settings === 'object' ? headerFooter.settings : {};
+
+        // Assemble HTML
+        const html = assembleEmailHtml({
+          content: template.default_content,
+          background: {
+            bodyBgColor: background.body_bg_color,
+            containerBgColor: background.container_bg_color,
+            headerBgColor: background.header_bg_color,
+            contentBgColor: background.content_bg_color,
+            footerBgColor: background.footer_bg_color,
+            maxWidth: background.max_width,
+          },
+          headerFooter: settings,
+        });
+
+        // Replace variables
+        const personalizedHtml = replaceTemplateVariables(html, eventData);
+
+        // Send email with SendGrid
+        const msg = {
+          to, // recipient email
+          from: 'noreply@ufcgym.com', // verified sender
+          subject,
+          html: personalizedHtml,
+        };
+        const sendResult = await sgMail.send(msg);
+        console.log('[SendGrid] sendResult:', sendResult);
+
+        return {
+          success: true,
+          message: 'Email sent via SendGrid',
+          sendResult,
+        };
       });
     },
   },
   {
     // Send SMS Action
-    ...actions[1], 
+    ...actions[1],
     handler: async ({ event, step, workflowAction }) => {
       await step.run("send-sms", async () => {
         // Simulate SMS sending logic
         // In a real implementation, you would integrate with an SMS service
         // like Twilio, AWS SNS, etc.
-        
+
         console.log("SMS successfully sent");
-        
+
         // You could access form data from event.data if needed
         // console.log("Form data:", event.data);
-        
+
         return { success: true, message: "SMS sent successfully" };
       });
     },
@@ -48,35 +130,35 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
       await step.run("call-webhook", async () => {
         // Simulate webhook call logic
         // In a real implementation, you would make an HTTP request to the webhook URL
-        
+
         console.log("Webhook successfully called");
-        
+
         // You could access form data from event.data if needed
         // console.log("Form data:", event.data);
-        
+
         return { success: true, message: "Webhook called successfully" };
       });
     },
   },
-  
+
   {
     // Update Lead Fields Action (REPLACED update_database)
     ...actions[3],
     handler: async ({ event, step, workflowAction }) => {
       return await step.run("update-lead-fields", async () => {
         const supabase = await createClient();
-        
+
         const inputs = workflowAction.inputs || {};
         const leadId = inputs.leadId;
         const fields = inputs.fields;
-        
+
         if (!leadId || !fields || !Array.isArray(fields) || fields.length === 0) {
           throw new Error("leadId and fields array are required");
         }
 
         // Build the update object from the fields array
         const updateData: Record<string, any> = {};
-        
+
         for (const field of fields) {
           if (field.column && field.value !== undefined) {
             updateData[field.column] = field.value;
@@ -106,9 +188,9 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
           updatedFields: Object.keys(updateData),
           data
         });
-        
-        return { 
-          success: true, 
+
+        return {
+          success: true,
           message: "Lead fields updated successfully",
           leadId,
           updatedFields: Object.keys(updateData),
@@ -127,7 +209,7 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
         const min = inputs.min || 1;
         const max = inputs.max || 100;
         const prefix = inputs.prefix || "";
-        
+
         if (min >= max) {
           throw new Error("Minimum value must be less than maximum value");
         }

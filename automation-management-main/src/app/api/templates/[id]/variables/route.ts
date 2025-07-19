@@ -26,7 +26,21 @@ export async function GET(request: NextRequest, context: any) {
       throw error;
     }
 
-    return NextResponse.json(variables);
+    // Convert snake_case to camelCase for frontend consistency
+    const camelCaseVariables = variables.map(variable => ({
+      id: variable.id,
+      key: variable.key,
+      name: variable.name,
+      type: variable.type,
+      defaultValue: variable.default_value,
+      description: variable.description,
+      required: variable.required,
+      createdAt: variable.created_at,
+      updatedAt: variable.updated_at,
+      emailTemplateId: variable.email_template_id,
+    }));
+
+    return NextResponse.json(camelCaseVariables);
   } catch (error) {
     console.error("Error fetching variables:", error);
     return NextResponse.json(
@@ -41,6 +55,8 @@ export async function POST(request: NextRequest, context: any) {
   try {
     const { id: templateId } = await context.params;
     const body = await request.json();
+
+    // Extract fields from the request body (camelCase from frontend)
     const { key, name, type, defaultValue, description, required } = body;
 
     if (!key || !name) {
@@ -81,14 +97,14 @@ export async function POST(request: NextRequest, context: any) {
       );
     }
 
-    // Create new variable
+    // Create new variable with snake_case field names for database
     const { data: newVariable, error: insertError } = await supabase
       .from("template_variable")
       .insert({
         key,
         name,
         type: type || "TEXT",
-        defaultValue: defaultValue ?? null,
+        default_value: defaultValue ?? null,
         description: description ?? null,
         required: required ?? false,
         email_template_id: templateId,
@@ -97,10 +113,25 @@ export async function POST(request: NextRequest, context: any) {
       .single();
 
     if (insertError) {
+      console.error("Database insert error:", insertError);
       throw insertError;
     }
 
-    return NextResponse.json(newVariable, { status: 201 });
+    // Convert the response back to camelCase for frontend consistency
+    const camelCaseVariable = {
+      id: newVariable.id,
+      key: newVariable.key,
+      name: newVariable.name,
+      type: newVariable.type,
+      defaultValue: newVariable.default_value,
+      description: newVariable.description,
+      required: newVariable.required,
+      createdAt: newVariable.created_at,
+      updatedAt: newVariable.updated_at,
+      emailTemplateId: newVariable.email_template_id,
+    };
+
+    return NextResponse.json(camelCaseVariable, { status: 201 });
   } catch (error) {
     console.error("Error creating variable:", error);
     return NextResponse.json(

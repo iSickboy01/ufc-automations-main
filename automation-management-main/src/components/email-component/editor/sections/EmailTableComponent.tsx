@@ -5,18 +5,21 @@ import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TableCell } from '@tiptap/extension-table-cell';
 import { TableHeader } from '@tiptap/extension-table-header';
-import { Button, Modal, Form, InputNumber, Switch, Select, Radio, ColorPicker, Tooltip } from 'antd';
-import { TableOutlined, DeleteOutlined, PlusOutlined, MinusOutlined, BorderOutlined } from '@ant-design/icons';
-import type { Color } from 'antd/es/color-picker';
-
-const { Option } = Select;
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { HexColorPicker } from 'react-colorful';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Table as LucideTable, Plus, Minus, Trash2 } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface EmailTableComponentProps {
   editor: Editor | null;
 }
 
 const EmailTableComponent: React.FC<EmailTableComponentProps> = ({ editor }) => {
-  const [form] = Form.useForm();
   const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
   const [rows, setRows] = useState<number>(3);
   const [cols, setCols] = useState<number>(3);
@@ -55,10 +58,10 @@ const EmailTableComponent: React.FC<EmailTableComponentProps> = ({ editor }) => 
   // Insert table
   const insertTable = () => {
     if (!editor) return;
-    
+
     // Generate the HTML table directly for better email client compatibility
     let tableHtml = `<table style="width: ${tableWidth}; border-collapse: collapse; margin: 15px 0;">`;
-    
+
     // Add header row if requested
     if (hasHeader) {
       tableHtml += '<thead>';
@@ -79,13 +82,13 @@ const EmailTableComponent: React.FC<EmailTableComponentProps> = ({ editor }) => 
       tableHtml += '</tr>';
       tableHtml += '</thead>';
     }
-    
+
     // Add body rows
     tableHtml += '<tbody>';
     for (let r = 0; r < rows; r++) {
       const isEvenRow = r % 2 === 1;
       const rowBgColor = stripedRows && isEvenRow ? stripedColor : 'transparent';
-      
+
       tableHtml += '<tr>';
       for (let c = 0; c < cols; c++) {
         tableHtml += `
@@ -102,7 +105,7 @@ const EmailTableComponent: React.FC<EmailTableComponentProps> = ({ editor }) => 
     }
     tableHtml += '</tbody>';
     tableHtml += '</table>';
-    
+
     // Insert the HTML table
     editor.chain().focus().insertContent(tableHtml).run();
     setIsModalVisible(false);
@@ -110,24 +113,39 @@ const EmailTableComponent: React.FC<EmailTableComponentProps> = ({ editor }) => 
 
   const tableControls = () => {
     if (!editor) return null;
-    
+
     return (
       <div className="flex space-x-2">
-        <Tooltip title="Insert Table">
-          <Button 
-            icon={<TableOutlined />} 
-            onClick={showModal}
-          />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={showModal}
+              className="flex items-center justify-center"
+            >
+              <LucideTable className="w-4 h-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="bottom">Insert Table</TooltipContent>
         </Tooltip>
-        
+
         {editor.isActive('table') && (
           <>
-            <Tooltip title="Add Row Below">
-              <Button 
-                icon={<PlusOutlined />} 
-                onClick={() => editor.chain().focus().addRowAfter().run()}
-              />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => editor.chain().focus().addRowAfter().run()}
+                  className="flex items-center justify-center"
+                >
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">Add Row Below</TooltipContent>
             </Tooltip>
+            {/* Add more controls as needed, e.g., delete row, add column, etc. */}
           </>
         )}
       </div>
@@ -139,195 +157,129 @@ const EmailTableComponent: React.FC<EmailTableComponentProps> = ({ editor }) => 
   return (
     <>
       {tableControls()}
-      
-      <Modal
-        title="Insert Email-Friendly Table"
-        open={isModalVisible}
-        onCancel={handleCancel}
-        onOk={insertTable}
-        okText="Insert Table"
-        width={600}
-      >
-        <Form form={form} layout="vertical" className="mt-4">
-          <div className="grid grid-cols-2 gap-4">
-            <Form.Item label="Rows">
-              <InputNumber
-                min={1}
-                max={20}
-                value={rows}
-                onChange={(value) => setRows(value || 3)}
-                className="w-full"
-              />
-            </Form.Item>
-            
-            <Form.Item label="Columns">
-              <InputNumber
-                min={1}
-                max={10}
-                value={cols}
-                onChange={(value) => setCols(value || 3)}
-                className="w-full"
-              />
-            </Form.Item>
+
+      <Dialog open={isModalVisible} onOpenChange={setIsModalVisible}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Insert Email-Friendly Table</DialogTitle>
+          </DialogHeader>
+          <div className="grid grid-cols-2 gap-4 mb-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Rows</label>
+              <Input type="number" min={1} max={20} value={rows} onChange={e => setRows(Number(e.target.value) || 3)} className="w-full" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Columns</label>
+              <Input type="number" min={1} max={10} value={cols} onChange={e => setCols(Number(e.target.value) || 3)} className="w-full" />
+            </div>
           </div>
-          
-          <Form.Item label="Table Width">
-            <Select
-              value={tableWidth}
-              onChange={(value) => setTableWidth(value)}
-              className="w-full"
-            >
-              <Option value="100%">Full Width (100%)</Option>
-              <Option value="75%">Three Quarters (75%)</Option>
-              <Option value="50%">Half Width (50%)</Option>
-              <Option value="auto">Auto Width</Option>
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Table Width</label>
+            <Select value={tableWidth} onValueChange={setTableWidth}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-white">
+                <SelectItem value="100%">Full Width (100%)</SelectItem>
+                <SelectItem value="75%">Three Quarters (75%)</SelectItem>
+                <SelectItem value="50%">Half Width (50%)</SelectItem>
+                <SelectItem value="auto">Auto Width</SelectItem>
+              </SelectContent>
             </Select>
-          </Form.Item>
-          
-          <Form.Item label="Include Header Row">
-            <Switch 
-              checked={hasHeader} 
-              onChange={(checked) => setHasHeader(checked)} 
-            />
-          </Form.Item>
-          
+          </div>
+          <div className="mb-4 flex items-center justify-between">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Include Header Row</label>
+            <Switch checked={hasHeader} onCheckedChange={setHasHeader} />
+          </div>
           {hasHeader && (
-            <Form.Item label="Header Background Color">
-              <ColorPicker
-                value={headerBgColor}
-                onChange={(color) => setHeaderBgColor(color.toHexString())}
-                showText
-              />
-            </Form.Item>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Header Background Color</label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full" style={{ backgroundColor: headerBgColor }}>
+                    {headerBgColor}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-48">
+                  <HexColorPicker color={headerBgColor} onChange={setHeaderBgColor} />
+                  <div className="mt-2 flex items-center gap-2">
+                    <Input value={headerBgColor} onChange={e => setHeaderBgColor(e.target.value)} className="w-24" />
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
           )}
-          
-          <Form.Item label="Striped Rows">
-            <Switch 
-              checked={stripedRows} 
-              onChange={(checked) => setStripedRows(checked)} 
-            />
-          </Form.Item>
-          
+          <div className="mb-4 flex items-center justify-between">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Striped Rows</label>
+            <Switch checked={stripedRows} onCheckedChange={setStripedRows} />
+          </div>
           {stripedRows && (
-            <Form.Item label="Striped Row Color">
-              <ColorPicker
-                value={stripedColor}
-                onChange={(color) => setStripedColor(color.toHexString())}
-                showText
-              />
-            </Form.Item>
+            <div className="mb-4">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Striped Row Color</label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full" style={{ backgroundColor: stripedColor }}>
+                    {stripedColor}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-48">
+                  <HexColorPicker color={stripedColor} onChange={setStripedColor} />
+                  <div className="mt-2 flex items-center gap-2">
+                    <Input value={stripedColor} onChange={e => setStripedColor(e.target.value)} className="w-24" />
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
           )}
-          
-          <div className="grid grid-cols-3 gap-4">
-            <Form.Item label="Border Style">
-              <Select
-                value={borderStyle}
-                onChange={(value) => setBorderStyle(value)}
-                className="w-full"
-              >
-                <Option value="solid">Solid</Option>
-                <Option value="dashed">Dashed</Option>
-                <Option value="dotted">Dotted</Option>
-                <Option value="none">None</Option>
+          <div className="grid grid-cols-3 gap-4 mb-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Border Style</label>
+              <Select value={borderStyle} onValueChange={setBorderStyle}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-white">
+                  <SelectItem value="solid">Solid</SelectItem>
+                  <SelectItem value="dashed">Dashed</SelectItem>
+                  <SelectItem value="dotted">Dotted</SelectItem>
+                  <SelectItem value="none">None</SelectItem>
+                </SelectContent>
               </Select>
-            </Form.Item>
-            
-            <Form.Item label="Border Width (px)">
-              <InputNumber
-                min={0}
-                max={5}
-                value={borderWidth}
-                onChange={(value) => setBorderWidth(value || 1)}
-                className="w-full"
-              />
-            </Form.Item>
-            
-            <Form.Item label="Border Color">
-              <ColorPicker
-                value={borderColor}
-                onChange={(color) => setBorderColor(color.toHexString())}
-                showText
-              />
-            </Form.Item>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Border Width (px)</label>
+              <Input type="number" min={0} max={5} value={borderWidth} onChange={e => setBorderWidth(Number(e.target.value) || 1)} className="w-full" />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Border Color</label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="w-full" style={{ backgroundColor: borderColor }}>
+                    {borderColor}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-48">
+                  <HexColorPicker color={borderColor} onChange={setBorderColor} />
+                  <div className="mt-2 flex items-center gap-2">
+                    <Input value={borderColor} onChange={e => setBorderColor(e.target.value)} className="w-24" />
+                  </div>
+                </PopoverContent>
+              </Popover>
+            </div>
           </div>
-          
-          <Form.Item label="Cell Padding (px)">
-            <InputNumber
-              min={0}
-              max={30}
-              value={cellPadding}
-              onChange={(value) => setCellPadding(value || 10)}
-              className="w-full"
-            />
-          </Form.Item>
-        </Form>
-        
-        <div className="mt-4 pt-4 border-t border-gray-200">
-          <p className="text-sm text-gray-500 mb-2">Preview:</p>
-          <div className="overflow-auto max-h-40 border rounded-md p-2">
-            <table 
-              style={{ 
-                width: tableWidth, 
-                borderCollapse: 'collapse',
-                margin: '8px 0'
-              }}
-            >
-              {hasHeader && (
-                <thead>
-                  <tr>
-                    {Array.from({ length: Math.min(cols, 5) }).map((_, i) => (
-                      <th 
-                        key={`header-${i}`}
-                        style={{
-                          border: `${borderWidth}px ${borderStyle} ${borderColor}`,
-                          padding: `${cellPadding}px`,
-                          backgroundColor: headerBgColor,
-                          textAlign: 'left',
-                          fontWeight: 'bold'
-                        }}
-                      >
-                        Header {i + 1}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-              )}
-              <tbody>
-                {Array.from({ length: Math.min(rows, 3) }).map((_, r) => {
-                  const isEvenRow = r % 2 === 1;
-                  const rowBgColor = stripedRows && isEvenRow ? stripedColor : 'transparent';
-                  
-                  return (
-                    <tr key={`row-${r}`}>
-                      {Array.from({ length: Math.min(cols, 5) }).map((_, c) => (
-                        <td 
-                          key={`cell-${r}-${c}`}
-                          style={{
-                            border: `${borderWidth}px ${borderStyle} ${borderColor}`,
-                            padding: `${cellPadding}px`,
-                            backgroundColor: rowBgColor
-                          }}
-                        >
-                          Cell {r + 1}-{c + 1}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {(rows > 3 || cols > 5) && (
-              <div className="text-xs text-gray-400 text-center mt-2">
-                Preview showing {Math.min(rows, 3)} rows × {Math.min(cols, 5)} columns
-              </div>
-            )}
+          <div className="mb-4">
+            <label className="block text-sm font-medium text-gray-700 mb-1">Cell Padding (px)</label>
+            <Input type="number" min={0} max={40} value={cellPadding} onChange={e => setCellPadding(Number(e.target.value) || 10)} className="w-full" />
           </div>
-        </div>
-      </Modal>
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCancel}>Cancel</Button>
+            <Button variant="default" onClick={insertTable}>Insert Table</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
 
 export default EmailTableComponent;
-            
-      
+

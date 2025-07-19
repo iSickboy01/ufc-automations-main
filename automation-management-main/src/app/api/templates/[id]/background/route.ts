@@ -1,6 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
+// Helper to map DB row to camelCase for frontend
+function toCamelCaseBackground(bg: any) {
+  return {
+    bodyBgColor: bg.body_bg_color,
+    containerBgColor: bg.container_bg_color,
+    headerBgColor: bg.header_bg_color,
+    contentBgColor: bg.content_bg_color,
+    footerBgColor: bg.footer_bg_color,
+    maxWidth: bg.max_width,
+  };
+}
+
 // GET /api/templates/:id/background - Get background settings
 export async function GET(request: NextRequest, context: any) {
   const supabase = await createClient();
@@ -35,7 +47,7 @@ export async function GET(request: NextRequest, context: any) {
       );
     }
 
-    return NextResponse.json(background);
+    return NextResponse.json(toCamelCaseBackground(background));
   } catch (error) {
     console.error("Error fetching background settings:", error);
     return NextResponse.json(
@@ -104,7 +116,7 @@ export async function PUT(request: NextRequest, context: any) {
         .single();
 
       if (error) throw error;
-      response = data;
+      response = toCamelCaseBackground(data);
     } else {
       // Create
       const { data, error } = await supabase
@@ -119,7 +131,7 @@ export async function PUT(request: NextRequest, context: any) {
         .single();
 
       if (error) throw error;
-      response = data;
+      response = toCamelCaseBackground(data);
     }
 
     return NextResponse.json(response);

@@ -1,10 +1,17 @@
 // src/components/editor/SocialLinksComponent.tsx
 import React, { useState } from 'react';
 import { Editor } from '@tiptap/react';
-import { Button, Modal, Form, Input, Checkbox, Select, Radio, Tooltip } from 'antd';
-import { ShareAltOutlined, InstagramOutlined, FacebookOutlined, TwitterOutlined, LinkedinOutlined, YoutubeOutlined } from '@ant-design/icons';
+import { Share2, Facebook, Twitter, Instagram, Linkedin, Youtube } from 'lucide-react';
 
-const { Option } = Select;
+// Radix UI and shadcn/ui imports
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogFooter, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 interface SocialLink {
   platform: string;
@@ -17,7 +24,6 @@ interface SocialLinksComponentProps {
 }
 
 const SocialLinksComponent: React.FC<SocialLinksComponentProps> = ({ editor }) => {
-  const [form] = Form.useForm();
   const [isModalVisible, setIsModalVisible] = useState<boolean>(false);
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>([
     { platform: 'facebook', url: 'https://facebook.com/', enabled: true },
@@ -59,7 +65,7 @@ const SocialLinksComponent: React.FC<SocialLinksComponentProps> = ({ editor }) =
   const getIconContent = (platform: string, style: string) => {
     // SVG icons for social platforms
     // Using Base64 encoded SVGs for maximum email client compatibility
-    
+
     // Simple versions (just monochrome)
     const simpleIcons: Record<string, string> = {
       facebook: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLWZhY2Vib29rIj48cGF0aCBkPSJNMTggMmgtM2EzIDMgMCAwIDAtMyAzdjNoLTN2NGgzdjNhOCA4IDAgMCAwIDggOCIvPjxwYXRoIGQ9Ik0xNSA5aDV2NGgtNW0wLTRzMi01LTItNWgtM2MtNSAwLTUgOC01IDh2M2MwIDUgMyA1IDMgNSIvPjwvc3ZnPg==',
@@ -68,7 +74,7 @@ const SocialLinksComponent: React.FC<SocialLinksComponentProps> = ({ editor }) =
       linkedin: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLWxpbmtlZGluIj48cGF0aCBkPSJNMTYgOGE2IDYgMCAwIDEgNiA2djdoLTR2LTdhMiAyIDAgMCAwLTIuM0wyIDIxaC00di0xMmg0Ii8+PHBhdGggZD0iTTIgOGg0djEyaC00eiIvPjxwYXRoIGQ9Ik0yIDhoNC02YTIgMiAwIDAgMSAtMiJ2LTNyb3VuZCIvPjwvc3ZnPg==',
       youtube: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLXlvdXR1YmUiPjxwYXRoIGQ9Ik0yMi41NCAxNmMuMzIgMS4yLjM3IDQuNi0uOTcgNS44Yy0xLjM1IDEuMjQtMTQuMDYgMS4yNC0xNS40NCAwcy0xLjMtNC42LS45OC01LjhjLjAxLS4wNC4wMi0uMDcuMDMtLjF2LS4yYzAgLjEyLS4wMi4xNC0uMDMuMi4zMi0xLjIuMzctNC42LS45Ny01LjgtMS4zNS0xLjI0LTE0LjA2LTEuMjQtMTUuNDQgMC0xLjM5IDEuMjMtMS4zIDQuNi0uOTggNS44Ii8+PHBvbHlnb24gcG9pbnRzPSIxMCAxNSAxNSAxMiAxMCA5IDEwIDE1Ii8+PC9zdmc+',
     };
-    
+
     // Colored versions (colored backgrounds with white icons)
     const coloredBackgrounds: Record<string, string> = {
       facebook: '#1877F2',
@@ -77,10 +83,10 @@ const SocialLinksComponent: React.FC<SocialLinksComponentProps> = ({ editor }) =
       linkedin: '#0A66C2',
       youtube: '#FF0000',
     };
-    
+
     // Circular versions (rounded)
     const circleStyle = 'border-radius: 50%; display: inline-block;';
-    
+
     if (style === 'simple') {
       return `<img src="${simpleIcons[platform]}" alt="${platform}" style="width: ${iconSize}; height: ${iconSize}; filter: invert(0.5);">`;
     } else if (style === 'circle') {
@@ -98,17 +104,17 @@ const SocialLinksComponent: React.FC<SocialLinksComponentProps> = ({ editor }) =
   // Insert social links
   const insertSocialLinks = () => {
     if (!editor) return;
-    
+
     const enabledLinks = socialLinks.filter(link => link.enabled);
     if (enabledLinks.length === 0) {
       return;
     }
-    
+
     // Create the HTML for the social links
     let socialLinksHtml = `
       <div style="text-align: ${alignment}; margin: 20px 0;">
     `;
-    
+
     enabledLinks.forEach((link, index) => {
       socialLinksHtml += `
         <a href="${link.url}" target="_blank" rel="noopener noreferrer" style="display: inline-block; margin: 0 ${iconSpacing};">
@@ -116,138 +122,188 @@ const SocialLinksComponent: React.FC<SocialLinksComponentProps> = ({ editor }) =
         </a>
       `;
     });
-    
+
     socialLinksHtml += `
       </div>
     `;
-    
+
     // Insert the HTML into the editor
     editor.chain().focus().insertContent(socialLinksHtml).run();
     setIsModalVisible(false);
+  };
+
+  // Get platform icon component
+  const getPlatformIcon = (platform: string) => {
+    const iconProps = { size: 24 };
+    switch (platform) {
+      case 'facebook':
+        return <Facebook {...iconProps} className="text-[#1877F2]" />;
+      case 'twitter':
+        return <Twitter {...iconProps} className="text-[#1DA1F2]" />;
+      case 'instagram':
+        return <Instagram {...iconProps} className="text-[#E4405F]" />;
+      case 'linkedin':
+        return <Linkedin {...iconProps} className="text-[#0A66C2]" />;
+      case 'youtube':
+        return <Youtube {...iconProps} className="text-[#FF0000]" />;
+      default:
+        return <Share2 {...iconProps} />;
+    }
   };
 
   if (!editor) return null;
 
   return (
     <>
-      <Tooltip title="Insert Social Media Links">
-        <Button 
-          icon={<ShareAltOutlined />} 
-          onClick={showModal}
-        >
-          Social Links
-        </Button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={showModal}
+            className="flex items-center gap-2"
+          >
+            <Share2 className="w-4 h-4" />
+            Social Links
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">Insert Social Media Links</TooltipContent>
       </Tooltip>
-      
-      <Modal
-        title="Insert Social Media Links"
-        open={isModalVisible}
-        onCancel={handleCancel}
-        onOk={insertSocialLinks}
-        okText="Insert"
-        width={550}
-      >
-        <Form form={form} layout="vertical" className="mt-4">
-          <p className="mb-4 text-gray-500">Enable and configure social media links to add to your email template.</p>
-          
-          {socialLinks.map((link, index) => (
-            <div key={index} className="flex items-center mb-4 pb-2 border-b border-gray-100">
-              <Checkbox 
-                checked={link.enabled} 
-                onChange={(e) => toggleLinkEnabled(index, e.target.checked)}
-                className="mr-3"
-              />
-              
-              <div className="mr-3 min-w-10" style={{ width: '32px', height: '32px' }}>
-                {link.platform === 'facebook' && <FacebookOutlined style={{ fontSize: '24px', color: '#1877F2' }} />}
-                {link.platform === 'twitter' && <TwitterOutlined style={{ fontSize: '24px', color: '#1DA1F2' }} />}
-                {link.platform === 'instagram' && <InstagramOutlined style={{ fontSize: '24px', color: '#E4405F' }} />}
-                {link.platform === 'linkedin' && <LinkedinOutlined style={{ fontSize: '24px', color: '#0A66C2' }} />}
-                {link.platform === 'youtube' && <YoutubeOutlined style={{ fontSize: '24px', color: '#FF0000' }} />}
-              </div>
-              
-              <div className="flex-grow">
-                <span className="block text-sm font-medium capitalize mb-1">{link.platform}</span>
-                <Input
-                  value={link.url}
-                  onChange={(e) => updateLinkUrl(index, e.target.value)}
-                  placeholder={`https://${link.platform}.com/yourprofile`}
-                  disabled={!link.enabled}
+
+      <Dialog open={isModalVisible} onOpenChange={setIsModalVisible}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Insert Social Media Links</DialogTitle>
+            <DialogDescription>
+              Enable and configure social media links to add to your email template.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            {socialLinks.map((link, index) => (
+              <div key={index} className="flex items-center gap-3 p-3 border rounded-lg">
+                <Checkbox
+                  checked={link.enabled}
+                  onCheckedChange={(checked) => toggleLinkEnabled(index, checked as boolean)}
                 />
+
+                <div className="flex items-center justify-center w-8 h-8">
+                  {getPlatformIcon(link.platform)}
+                </div>
+
+                <div className="flex-1">
+                  <Label className="block text-sm font-medium capitalize mb-1">
+                    {link.platform}
+                  </Label>
+                  <Input
+                    value={link.url}
+                    onChange={(e) => updateLinkUrl(index, e.target.value)}
+                    placeholder={`https://${link.platform}.com/yourprofile`}
+                    disabled={!link.enabled}
+                  />
+                </div>
+              </div>
+            ))}
+
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Icon Size</Label>
+                <Select value={iconSize} onValueChange={setIconSize}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    <SelectItem value="24px">Small (24px)</SelectItem>
+                    <SelectItem value="32px">Medium (32px)</SelectItem>
+                    <SelectItem value="40px">Large (40px)</SelectItem>
+                    <SelectItem value="48px">Extra Large (48px)</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <Label>Icon Spacing</Label>
+                <Select value={iconSpacing} onValueChange={setIconSpacing}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="bg-white">
+                    <SelectItem value="5px">Compact (5px)</SelectItem>
+                    <SelectItem value="10px">Normal (10px)</SelectItem>
+                    <SelectItem value="15px">Wide (15px)</SelectItem>
+                    <SelectItem value="20px">Extra Wide (20px)</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
             </div>
-          ))}
-          
-          <div className="grid grid-cols-2 gap-4 mt-6">
-            <Form.Item label="Icon Size">
-              <Select
-                value={iconSize}
-                onChange={(value) => setIconSize(value)}
-                className="w-full"
-              >
-                <Option value="24px">Small (24px)</Option>
-                <Option value="32px">Medium (32px)</Option>
-                <Option value="40px">Large (40px)</Option>
-                <Option value="48px">Extra Large (48px)</Option>
-              </Select>
-            </Form.Item>
-            
-            <Form.Item label="Icon Spacing">
-              <Select
-                value={iconSpacing}
-                onChange={(value) => setIconSpacing(value)}
-                className="w-full"
-              >
-                <Option value="5px">Compact (5px)</Option>
-                <Option value="10px">Normal (10px)</Option>
-                <Option value="15px">Wide (15px)</Option>
-                <Option value="20px">Extra Wide (20px)</Option>
-              </Select>
-            </Form.Item>
-          </div>
-          
-          <Form.Item label="Icon Style">
-            <Radio.Group 
-              value={style} 
-              onChange={(e) => setStyle(e.target.value)} 
-              className="w-full"
-            >
-              <Radio.Button value="colored">Colored</Radio.Button>
-              <Radio.Button value="rounded">Rounded</Radio.Button>
-              <Radio.Button value="circle">Circle</Radio.Button>
-              <Radio.Button value="simple">Simple</Radio.Button>
-            </Radio.Group>
-          </Form.Item>
-          
-          <Form.Item label="Alignment">
-            <Radio.Group 
-              value={alignment} 
-              onChange={(e) => setAlignment(e.target.value)} 
-              className="w-full"
-            >
-              <Radio.Button value="left">Left</Radio.Button>
-              <Radio.Button value="center">Center</Radio.Button>
-              <Radio.Button value="right">Right</Radio.Button>
-            </Radio.Group>
-          </Form.Item>
-          
-          <div className="mt-4 p-3 bg-gray-50 rounded">
-            <p className="text-sm text-gray-500 mb-2">Preview:</p>
-            <div style={{ textAlign: alignment as React.CSSProperties['textAlign'] }}>
-              {socialLinks
-                .map((link, originalIndex) => ({ ...link, originalIndex }))
-                .filter(link => link.enabled)
-                .map(({ platform, originalIndex }) => (
-                  <div
-                    key={`preview-${platform}-${originalIndex}`}
-                    style={{ display: 'inline-block', margin: `0 ${iconSpacing}` }}
-                    dangerouslySetInnerHTML={{ __html: getIconContent(platform, style) }}
-                  />
-                ))}
+
+            <div className="space-y-2">
+              <Label>Icon Style</Label>
+              <RadioGroup value={style} onValueChange={setStyle} className="flex gap-2">
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="colored" id="colored" />
+                  <Label htmlFor="colored">Colored</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="rounded" id="rounded" />
+                  <Label htmlFor="rounded">Rounded</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="circle" id="circle" />
+                  <Label htmlFor="circle">Circle</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="simple" id="simple" />
+                  <Label htmlFor="simple">Simple</Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            <div className="space-y-2">
+              <Label>Alignment</Label>
+              <RadioGroup value={alignment} onValueChange={setAlignment} className="flex gap-2">
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="left" id="left" />
+                  <Label htmlFor="left">Left</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="center" id="center" />
+                  <Label htmlFor="center">Center</Label>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <RadioGroupItem value="right" id="right" />
+                  <Label htmlFor="right">Right</Label>
+                </div>
+              </RadioGroup>
+            </div>
+
+            <div className="p-3 bg-gray-50 rounded-lg">
+              <p className="text-sm text-gray-500 mb-2">Preview:</p>
+              <div style={{ textAlign: alignment as React.CSSProperties['textAlign'] }}>
+                {socialLinks
+                  .map((link, originalIndex) => ({ ...link, originalIndex }))
+                  .filter(link => link.enabled)
+                  .map(({ platform, originalIndex }) => (
+                    <div
+                      key={`preview-${platform}-${originalIndex}`}
+                      style={{ display: 'inline-block', margin: `0 ${iconSpacing}` }}
+                      dangerouslySetInnerHTML={{ __html: getIconContent(platform, style) }}
+                    />
+                  ))}
+              </div>
             </div>
           </div>
-        </Form>
-      </Modal>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={handleCancel}>
+              Cancel
+            </Button>
+            <Button onClick={insertSocialLinks}>
+              Insert
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 };
