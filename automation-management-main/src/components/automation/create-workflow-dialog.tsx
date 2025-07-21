@@ -39,6 +39,7 @@ const FORM_OPTIONS = [
   { value: "5days-pass", label: "5 days pass form" },
   { value: "corporate_wellness_form", label: "Corporate wellness form" },
   { value: "decision_makers_form", label: "Decision Makers form" },
+  { value: "new_member_form", label: "New Member form" },
 ];
 
 export function CreateWorkflowDialog({ children, onSuccess }: CreateWorkflowDialogProps) {
@@ -130,7 +131,7 @@ export function CreateWorkflowDialog({ children, onSuccess }: CreateWorkflowDial
               </div>
 
               <div className="space-y-2">
-                <Label>Select Form *</Label>
+                <Label>Select Trigger *</Label>
                 <Select
                   value={formData.trigger}
                   onValueChange={(value) =>
@@ -138,7 +139,7 @@ export function CreateWorkflowDialog({ children, onSuccess }: CreateWorkflowDial
                   }
                 >
                   <SelectTrigger>
-                    <SelectValue placeholder="Select a form..." />
+                    <SelectValue placeholder="Select a trigger..." />
                   </SelectTrigger>
                   <SelectContent className="bg-white shadow-lg">
                     {FORM_OPTIONS.map((option) => (

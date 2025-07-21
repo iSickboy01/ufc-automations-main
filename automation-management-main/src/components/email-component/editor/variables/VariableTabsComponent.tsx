@@ -1,7 +1,7 @@
 // src/components/VariableTabsComponent.tsx
 import React, { useState, useEffect, useMemo } from 'react';
 import { Edit, Trash2, Loader2 } from 'lucide-react';
-import { updatePreviewData, deleteVariable, updateVariable } from '@/services/emailTemplateService';
+import { updatePreviewData, deleteVariable, updateVariable, getVariablesByTemplateId } from '@/services/emailTemplateService';
 
 // Radix UI and shadcn/ui imports
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,7 @@ interface VariableTabsProps {
   onEditVariable?: (variable: string) => void;
   onDeleteVariable?: (variable: string) => void;
   templateId?: string;
+  onVariableDeleted?: () => void; // Add callback for refreshing variables
 }
 
 const VariableTabs: React.FC<VariableTabsProps> = ({
@@ -30,7 +31,8 @@ const VariableTabs: React.FC<VariableTabsProps> = ({
   setLocalPreviewData,
   onEditVariable,
   onDeleteVariable,
-  templateId
+  templateId,
+  onVariableDeleted
 }) => {
   const [activeTab, setActiveTab] = useState<string>("variables");
   const [saving, setSaving] = useState<boolean>(false);
@@ -78,8 +80,7 @@ const VariableTabs: React.FC<VariableTabsProps> = ({
       // Set loading state for this specific variable
       setDeleteLoading(prev => ({ ...prev, [variable]: true }));
 
-      // First, we need to get the variable ID from the key
-      // This would require adding a function to get variables by template ID
+      // Get variables from database to find the variable ID
       const variables = await getVariablesByTemplateId(templateId);
       const variableToDelete = variables.find((v: { key: string; id: string }) => v.key === variable);
 
@@ -104,6 +105,11 @@ const VariableTabs: React.FC<VariableTabsProps> = ({
 
       // Update preview data in database
       await updatePreviewData(templateId, updatedPreviewData);
+
+      // Call the refresh callback to update the variables list
+      if (onVariableDeleted) {
+        onVariableDeleted();
+      }
 
       showToast('success', `Variable {{.${variable}}} deleted successfully`);
     } catch (error) {
@@ -239,15 +245,5 @@ const VariableTabs: React.FC<VariableTabsProps> = ({
     </Tooltip.Provider>
   );
 };
-
-// This function needs to be implemented in the component
-// or imported from your service
-async function getVariablesByTemplateId(templateId: string) {
-  const response = await fetch(`/api/templates/${templateId}/variables`);
-  if (!response.ok) {
-    throw new Error('Failed to fetch variables');
-  }
-  return response.json();
-}
 
 export default VariableTabs;

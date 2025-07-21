@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
 
         // Send Inngest event
         await inngest.send({
-            name: 'new_member.created',
+            name: 'new_member_form.submitted',
             data: {
                 ...lead,
                 ...rest,

@@ -44,7 +44,7 @@ export default inngest.createFunction(
     { event: "employee_tag_form.submitted" },
     { event: "employee_info_form.submitted" },
     { event: "recover_employee_key_form.submitted" },
-    { event: "new_member.created" },
+    { event: "new_member_form.submitted" },
   ],
   async ({ event, step }) => {
     console.log("=== WORKFLOW EXECUTION START ===");

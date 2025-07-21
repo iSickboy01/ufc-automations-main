@@ -351,6 +351,27 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     }
   };
 
+  // Function to refresh variables from database
+  const refreshVariables = async () => {
+    if (templateId && templateId !== 'default-template') {
+      try {
+        setVariablesLoading(true);
+        const freshVariables = await getVariablesByTemplateId(templateId);
+        setTemplateVariables(freshVariables.map(variable => ({
+          ...variable,
+          type: variable.type.toLowerCase() as TemplateVariable['type'],
+        })));
+        setVariables(freshVariables.map(v => v.key));
+        setVariablesLoading(false);
+        console.log('Variables refreshed from database:', freshVariables.map(v => v.key));
+      } catch (error) {
+        console.error('Error refreshing variables:', error);
+        showToast('error', 'Failed to refresh variables');
+        setVariablesLoading(false);
+      }
+    }
+  };
+
   // Show edit modal for a variable
   const showEditModal = (variable: string) => {
     setEditingVariable(variable);
@@ -981,6 +1002,11 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                     <AddVariableComponent
                       existingVariables={variables}
                       onAddVariable={handleAddVariable}
+                      onVariableAdded={refreshVariables}
+                      templateId={templateId}
+                      templateVariables={templateVariables}
+                      onVariableUpdated={refreshVariables}
+                      onVariableDeleted={refreshVariables}
                     />
                   </div>
                   {variablesLoading && <div className="text-center my-2"><svg className="animate-spin h-5 w-5 text-blue-500 mx-auto" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" /></svg></div>}
@@ -1026,6 +1052,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                   previewMode={previewMode}
                   localPreviewData={localPreviewData}
                   setLocalPreviewData={setLocalPreviewData}
+                  onVariableDeleted={refreshVariables}
                 />
               </Card>
             </div>
@@ -1091,7 +1118,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
             <TabsContent value="content" className="w-full h-full">
               <div className="flex flex-row w-full h-full gap-6">
                 {/* Editor Area */}
-                <div className="flex-[4] min-w-0 h-full bg-white rounded-2xl shadow-lg p-8 border border-gray-100 flex flex-col">
+                <div className="flex-[3] min-w-0 h-full bg-white rounded-2xl shadow-lg p-8 border border-gray-100 flex flex-col">
                   {/* Toolbar */}
                   <div className="mb-6 pb-3 border-b bg-gray-50 rounded-t-xl px-4 py-3 flex items-center gap-2 shadow-sm">
                     <EditorToolbar />
@@ -1148,55 +1175,29 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                   </div>
                 </div>
                 {/* Sidebar */}
-                <div className="w-[320px] max-w-[400px] min-w-[320px] h-full bg-white rounded-2xl shadow-lg p-8 flex flex-col gap-6 border border-gray-100">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-bold text-lg">Email Variables</span>
+                <div className="w-[380px] min-w-[380px] max-w-[420px] h-full bg-white rounded-2xl shadow-lg p-6 flex flex-col gap-4 border border-gray-100 overflow-hidden">
+                  <div className="flex-1 flex flex-col">
                     <AddVariableComponent
                       existingVariables={variables}
                       onAddVariable={handleAddVariable}
+                      onVariableAdded={refreshVariables}
+                      templateId={templateId}
+                      templateVariables={templateVariables}
+                      onVariableUpdated={refreshVariables}
+                      onVariableDeleted={refreshVariables}
                     />
+                    <div className="my-2 border-t" />
+                    <div className="flex-1 overflow-hidden">
+                      <VariableTabs
+                        availableVariables={variables}
+                        insertVariable={insertVariable}
+                        previewMode={previewMode}
+                        localPreviewData={localPreviewData}
+                        setLocalPreviewData={setLocalPreviewData}
+                        onVariableDeleted={refreshVariables}
+                      />
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-3 mb-4">
-                    {variables.map((variable) => (
-                      <Button
-                        key={variable}
-                        variant="ghost"
-                        size="sm"
-                        className="flex items-center bg-blue-50 text-blue-700 rounded hover:bg-blue-100 mb-1 px-2 py-1"
-                        onClick={() => insertVariable(variable)}
-                        disabled={previewMode}
-                      >
-                        <span className="mr-1">{`{{.${variable}}}`}</span>
-                        <span
-                          className="ml-1 text-xs text-blue-700 hover:text-blue-900 cursor-pointer"
-                          onClick={e => {
-                            e.stopPropagation();
-                            showEditModal(variable);
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              showEditModal(variable);
-                            }
-                          }}
-                          aria-label="Edit variable name"
-                        >
-                          ✎
-                        </span>
-                      </Button>
-                    ))}
-                  </div>
-                  <div className="my-4 border-t" />
-                  <VariableTabs
-                    availableVariables={variables}
-                    insertVariable={insertVariable}
-                    previewMode={previewMode}
-                    localPreviewData={localPreviewData}
-                    setLocalPreviewData={setLocalPreviewData}
-                  />
                 </div>
               </div>
             </TabsContent>
