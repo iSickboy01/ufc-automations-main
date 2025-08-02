@@ -237,4 +237,54 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
       });
     },
   },
+
+  {
+    // Wait/Delay Action
+    ...actions[5],
+    handler: async ({ event, step, workflowAction }) => {
+      return await step.run("wait-delay", async () => {
+        const inputs = workflowAction.inputs || {};
+        const duration = inputs.duration || 1;
+        const unit = inputs.unit || 'minutes';
+
+        if (duration <= 0) {
+          throw new Error("Duration must be greater than 0");
+        }
+
+        // Convert to milliseconds based on unit
+        let milliseconds: number;
+        switch (unit) {
+          case 'seconds':
+            milliseconds = duration * 1000;
+            break;
+          case 'minutes':
+            milliseconds = duration * 60 * 1000;
+            break;
+          case 'hours':
+            milliseconds = duration * 60 * 60 * 1000;
+            break;
+          case 'days':
+            milliseconds = duration * 24 * 60 * 60 * 1000;
+            break;
+          default:
+            throw new Error(`Invalid time unit: ${unit}`);
+        }
+
+        console.log(`Waiting for ${duration} ${unit} (${milliseconds}ms)`);
+
+        // Use Inngest's sleep function for the delay
+        await step.sleep("wait-delay", milliseconds);
+
+        console.log("Wait completed successfully");
+
+        return {
+          success: true,
+          message: `Successfully waited for ${duration} ${unit}`,
+          duration,
+          unit,
+          milliseconds
+        };
+      });
+    },
+  },
 ];

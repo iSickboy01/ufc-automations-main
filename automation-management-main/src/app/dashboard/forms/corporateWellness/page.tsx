@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react';
+import BackButton from '@/components/ui/back-button';
+import MessageBox from '@/components/ui/message-box';
 
 interface FormData {
   companyName: string;
@@ -11,15 +13,16 @@ interface FormData {
 }
 
 export default function CorporateWellnessPage() {
-  const [form, setForm] = useState<FormData>({ 
-    companyName: '', 
-    contactName: '', 
-    contactTitle: '', 
+  const [form, setForm] = useState<FormData>({
+    companyName: '',
+    contactName: '',
+    contactTitle: '',
     contactEmail: '',
     employeeCount: ''
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string>('');
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
 
   // Validation patterns
@@ -58,27 +61,30 @@ export default function CorporateWellnessPage() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    
+
     setForm({ ...form, [name]: value });
-    
+
     // Real-time validation
     const error = validateField(name as keyof FormData, value);
     setErrors(prev => ({ ...prev, [name]: error }));
   };
 
   const handleSubmit = async () => {
-    
+    // Clear previous messages
+    setSuccess(false);
+    setError('');
+
     const newErrors: Partial<Record<keyof FormData, string>> = {};
     (Object.keys(form) as Array<keyof FormData>).forEach(key => {
       const error = validateField(key, form[key]);
       if (error) newErrors[key] = error;
     });
-    
+
     setErrors(newErrors);
-    
+
     // Don't submit if there are errors
     if (Object.keys(newErrors).length > 0) return;
-    
+
     setLoading(true);
     try {
       const res = await fetch('/api/forms/corporate-wellness-submit', {
@@ -89,44 +95,54 @@ export default function CorporateWellnessPage() {
 
       if (res.ok) {
         setSuccess(true);
+        setError('');
         // Reset form after successful submission
-        setForm({ 
-          companyName: '', 
-          contactName: '', 
-          contactTitle: '', 
+        setForm({
+          companyName: '',
+          contactName: '',
+          contactTitle: '',
           contactEmail: '',
           employeeCount: ''
         });
         setErrors({});
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        setError(errorData.message || 'Failed to submit form. Please try again.');
+        setSuccess(false);
       }
     } catch (err) {
       console.error(err);
+      setError('Network error. Please check your connection and try again.');
+      setSuccess(false);
     } finally {
       setLoading(false);
     }
   };
 
-  const inputClass = (fieldName: keyof FormData) => 
-    `w-full p-3 border rounded-lg transition-colors appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm ${
-      errors[fieldName] 
-        ? 'border-red-500 focus:border-red-500' 
-        : 'border-gray-300 focus:border-blue-500'
+  const inputClass = (fieldName: keyof FormData) =>
+    `w-full p-3 border rounded-lg transition-colors appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm ${errors[fieldName]
+      ? 'border-red-500 focus:border-red-500'
+      : 'border-gray-300 focus:border-blue-500'
     } focus:outline-none focus:ring-2 focus:ring-blue-200`;
 
-  const selectClass = (fieldName: keyof FormData) => 
-    `w-full p-3 border rounded-lg transition-colors appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm ${
-      errors[fieldName] 
-        ? 'border-red-500 focus:border-red-500' 
-        : 'border-gray-300 focus:border-blue-500'
+  const selectClass = (fieldName: keyof FormData) =>
+    `w-full p-3 border rounded-lg transition-colors appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm ${errors[fieldName]
+      ? 'border-red-500 focus:border-red-500'
+      : 'border-gray-300 focus:border-blue-500'
     } focus:outline-none focus:ring-2 focus:ring-blue-200 bg-white`;
 
   return (
     <div className="max-w-2xl mx-auto mt-10 p-6 border rounded-xl shadow-lg bg-white">
+      {/* Back Button */}
+      <div className="mb-6">
+        <BackButton />
+      </div>
+
       <h1 className="text-3xl font-bold mb-4 text-gray-800 text-center">Corporate Wellness Program</h1>
       <p className="text-gray-600 mb-8 text-center">
         Transform your workplace culture with our comprehensive wellness solutions
       </p>
-      
+
       <div className="space-y-6">
         {/* Company Name */}
         <div>
@@ -166,7 +182,7 @@ export default function CorporateWellnessPage() {
               <p className="text-red-500 text-sm mt-1">{errors.contactName}</p>
             )}
           </div>
-          
+
           <div>
             <label className="block text-gray-700 text-sm font-medium mb-2">
               Contact Title *
@@ -247,11 +263,24 @@ export default function CorporateWellnessPage() {
         >
           {loading ? 'Submitting...' : 'Submit Corporate Wellness Request'}
         </button>
-        
+
+        {/* Message Boxes */}
         {success && (
-          <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg">
-            ✅ Corporate Wellness Request Submitted Successfully! We'll be in touch soon.
-          </div>
+          <MessageBox
+            type="success"
+            title="Success!"
+            message="Your corporate wellness request has been submitted successfully! We'll be in touch soon."
+            onClose={() => setSuccess(false)}
+          />
+        )}
+
+        {error && (
+          <MessageBox
+            type="error"
+            title="Submission Failed"
+            message={error}
+            onClose={() => setError('')}
+          />
         )}
       </div>
     </div>

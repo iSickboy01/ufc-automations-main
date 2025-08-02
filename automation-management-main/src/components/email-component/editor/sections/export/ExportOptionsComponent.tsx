@@ -259,7 +259,7 @@ const ExportOptionsComponent: React.FC<ExportOptionsComponentProps> = ({
           // This is a text node containing a variable
           const updatedContent = el.innerHTML.replace(
             /{{\.([^}]+)}}/g,
-            '<span class="variable">{{.$1}}</span>'
+            '<span class="variable" style="background-color: rgba(59, 130, 246, 0.1); border-radius: 0.25rem; padding: 0.125rem 0.25rem; color: rgb(29, 78, 216); white-space: nowrap;">{{.$1}}</span>'
           );
           el.innerHTML = updatedContent;
         }
@@ -296,7 +296,12 @@ const ExportOptionsComponent: React.FC<ExportOptionsComponentProps> = ({
   <title>Email Template</title>
   <style type="text/css">
     body { margin: 0; padding: 0; min-width: 100%; font-family: Arial, sans-serif; }
-    .variable { color: #2563eb; font-weight: bold; }
+    .variable { 
+      color: #2563eb; 
+      font-weight: inherit; 
+      font-family: inherit; 
+      font-size: inherit; 
+    }
   </style>
 </head>
 <body>

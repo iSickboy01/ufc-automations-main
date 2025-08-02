@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import BackButton from '@/components/ui/back-button';
+import MessageBox from '@/components/ui/message-box';
 
 function EmployeeTagPage() {
   const [employeeTag, setEmployeeTag] = useState('');
@@ -11,7 +13,7 @@ function EmployeeTagPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!employeeTag.trim()) {
       setError('Please enter a valid employee tag');
       return;
@@ -26,8 +28,8 @@ function EmployeeTagPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ 
-          vemployee: employeeTag.trim() 
+        body: JSON.stringify({
+          vemployee: employeeTag.trim()
         }),
       });
 
@@ -39,7 +41,7 @@ function EmployeeTagPage() {
 
       // Redirect to employee form page
       router.push('employeeForm');
-      
+
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
@@ -50,6 +52,11 @@ function EmployeeTagPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
+        {/* Back Button */}
+        <div className="flex justify-start">
+          <BackButton />
+        </div>
+
         <div>
           <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
             Employee Tag Submission
@@ -58,7 +65,7 @@ function EmployeeTagPage() {
             Enter your employee tag to continue
           </p>
         </div>
-        
+
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div>
             <label htmlFor="employee-tag" className="sr-only">
@@ -78,9 +85,12 @@ function EmployeeTagPage() {
           </div>
 
           {error && (
-            <div className="text-red-600 text-sm text-center">
-              {error}
-            </div>
+            <MessageBox
+              type="error"
+              title="Error"
+              message={error}
+              onClose={() => setError('')}
+            />
           )}
 
           <div>

@@ -77,28 +77,93 @@ export function assembleEmailHtml({
   // Build footer HTML
   let footerHtml = '';
   if (headerFooter?.footerEnabled) {
-    footerHtml = `<div style="background-color: ${background.footerBgColor}; padding: 20px 10px; text-align: center;">
-      ${headerFooter.footerContent ? `<div style="color: ${headerFooter.footerTextColor || '#FFFFFF'};">${headerFooter.footerContent}</div>` : ''}
-      <!-- Add more footer fields as needed -->
+    footerHtml = `<div class="email-footer" style="background-color: ${background.footerBgColor}; padding: 20px 10px; text-align: center; color: ${headerFooter.footerTextColor || '#FFFFFF'};">
+      ${headerFooter.footerContent ? `<div style="margin-bottom: 15px;">${headerFooter.footerContent}</div>` : ''}
+      
+      ${headerFooter.footerShowSocialIcons && headerFooter.footerSocialLinks?.length > 0 ? `
+        <div style="margin-bottom: 15px;">
+          ${headerFooter.footerSocialLinks
+          .filter((link: any) => link.enabled)
+          .map((link: any) => `
+              <a href="${link.url}" target="_blank" rel="noopener noreferrer" class="social-icon" style="
+                display: inline-block;
+                margin: 0 10px;
+                width: 24px;
+                height: 24px;
+                background-color: #FFFFFF;
+                border-radius: 50%;
+                text-align: center;
+                line-height: 24px;
+                text-decoration: none;
+                color: #333333;
+                font-weight: bold;
+              ">
+                ${link.platform.charAt(0).toUpperCase()}
+              </a>
+            `).join('')}
+        </div>
+      ` : ''}
+      
+      ${headerFooter.footerShowAddress && headerFooter.footerAddress ? `
+        <div style="margin-bottom: 10px; font-size: 12px;">
+          ${headerFooter.footerAddress}
+        </div>
+      ` : ''}
+      
+      ${headerFooter.footerShowUnsubscribe ? `
+        <div style="margin-bottom: 10px; font-size: 12px;">
+          <a href="${headerFooter.footerUnsubscribeUrl || '#'}" style="
+            color: ${headerFooter.footerTextColor || '#FFFFFF'};
+            text-decoration: underline;
+          ">
+            ${headerFooter.footerUnsubscribeText || 'Unsubscribe'}
+          </a>
+        </div>
+      ` : ''}
+      
+      ${headerFooter.footerCopyrightText ? `
+        <div style="font-size: 12px;">
+          ${headerFooter.footerCopyrightText}
+        </div>
+      ` : ''}
     </div>`;
   }
 
   // Build main content
-  const mainContent = `<div style="padding: 40px 20px; background-color: ${background.contentBgColor};">${content}</div>`;
+  const mainContent = `<div class="email-content" style="padding: 40px 20px; background-color: ${background.contentBgColor};">${content}</div>`;
 
   // Assemble full HTML
   return `
-    <!DOCTYPE html>
-    <html>
-      <body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: ${background.bodyBgColor};">
-        <div style="width: 100%; margin: 0 auto; background-color: ${background.bodyBgColor};">
-          <div style="max-width: ${background.maxWidth}; margin: 0 auto; background-color: ${background.containerBgColor};">
-            ${headerHtml}
-            ${mainContent}
-            ${footerHtml}
-          </div>
+    <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+    <html xmlns="http://www.w3.org/1999/xhtml">
+    <head>
+      <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Email Template</title>
+      <style type="text/css">
+        body { margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: ${background.bodyBgColor}; }
+        .email-wrapper { width: 100%; margin: 0 auto; background-color: ${background.bodyBgColor}; }
+        .email-container { max-width: ${background.maxWidth}; margin: 0 auto; background-color: ${background.containerBgColor}; }
+        .email-content { padding: 40px 20px; background-color: ${background.contentBgColor}; }
+        .email-footer { background-color: ${background.footerBgColor}; padding: 20px 10px; text-align: center; }
+        .email-footer a { color: ${headerFooter?.footerTextColor || '#FFFFFF'}; text-decoration: underline; }
+        .social-icon { display: inline-block; margin: 0 10px; width: 24px; height: 24px; background-color: #FFFFFF; border-radius: 50%; text-align: center; line-height: 24px; text-decoration: none; color: #333333; font-weight: bold; }
+        @media only screen and (max-width: 600px) {
+          .email-container { max-width: 100% !important; }
+          .email-content { padding: 20px 10px !important; }
+          .email-footer { padding: 15px 10px !important; }
+        }
+      </style>
+    </head>
+    <body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: ${background.bodyBgColor};">
+      <div class="email-wrapper" style="width: 100%; margin: 0 auto; background-color: ${background.bodyBgColor};">
+        <div class="email-container" style="max-width: ${background.maxWidth}; margin: 0 auto; background-color: ${background.containerBgColor};">
+          ${headerHtml}
+          ${mainContent}
+          ${footerHtml}
         </div>
-      </body>
+      </div>
+    </body>
     </html>
   `;
 }

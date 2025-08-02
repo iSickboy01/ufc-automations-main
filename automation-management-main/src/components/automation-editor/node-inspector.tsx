@@ -1,5 +1,5 @@
 "use client";
-import { Plus, Trash2, ChevronDown, ExternalLink } from "lucide-react";
+import { Plus, Trash2, ChevronDown, ExternalLink, Mail, MessageSquare, Clock, Code2, Database, Zap } from "lucide-react";
 import React, { useMemo, useState, useEffect } from "react";
 import { useWorkflow } from "@/components/automation-editor/workflow-provider";
 import { Button } from "@/components/ui/button";
@@ -176,6 +176,15 @@ function ReferenceSelector({
   );
 }
 
+const ACTION_ICONS: Record<string, React.ReactNode> = {
+  send_email: <Mail className="inline-block mr-2 w-4 h-4 text-blue-500" />,
+  send_sms: <MessageSquare className="inline-block mr-2 w-4 h-4 text-green-500" />,
+  delay: <Clock className="inline-block mr-2 w-4 h-4 text-yellow-500" />,
+  transform_data: <Code2 className="inline-block mr-2 w-4 h-4 text-purple-500" />,
+  update_lead_fields: <Database className="inline-block mr-2 w-4 h-4 text-orange-500" />,
+  "custom:if": <Zap className="inline-block mr-2 w-4 h-4 text-pink-500" />,
+};
+
 export default function NodeConfigSidebar() {
   const {
     nodes,
@@ -338,6 +347,25 @@ export default function NodeConfigSidebar() {
               label: newLabel,
             },
           }
+          : n
+      )
+    );
+  };
+
+  // Add this function to handle label changes for action nodes
+  const handleLabelChange = (newLabel: string) => {
+    if (!selectedNode) return;
+
+    setNodes((prevNodes) =>
+      prevNodes.map((n) =>
+        n.id === selectedNode.id
+          ? {
+              ...n,
+              data: {
+                ...n.data,
+                label: newLabel,
+              },
+            }
           : n
       )
     );
@@ -928,7 +956,16 @@ export default function NodeConfigSidebar() {
       <div className="space-y-4">
         <div>
           <div className="text-sm text-gray-600 mb-1">Action Name</div>
-          <div className="text-sm font-medium">{selectedNode.data?.label}</div>
+          <div className="flex items-center gap-2">
+            {ACTION_ICONS[selectedNode.data?.kind] || <Zap className="inline-block mr-2 w-4 h-4" />}
+            <input
+              type="text"
+              value={selectedNode.data?.label || ""}
+              onChange={(e) => handleLabelChange(e.target.value)}
+              className="w-full border rounded p-2 text-sm"
+              placeholder="Enter action name"
+            />
+          </div>
         </div>
 
         <div>

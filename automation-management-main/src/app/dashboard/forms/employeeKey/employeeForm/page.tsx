@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import BackButton from '@/components/ui/back-button';
+import MessageBox from '@/components/ui/message-box';
 
 interface FormData {
   firstName: string;
@@ -14,16 +16,17 @@ interface FormData {
 
 export default function EmployeeKeyForm() {
   const router = useRouter();
-  const [form, setForm] = useState<FormData>({ 
-    firstName: '', 
-    lastName: '', 
-    email: '', 
-    phone: '', 
+  const [form, setForm] = useState<FormData>({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
     companyName: '',
     gymLocation: ''
   });
   const [loading, setLoading] = useState(false);
   const [employeeKey, setEmployeeKey] = useState<string>('');
+  const [error, setError] = useState<string>('');
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
 
   // Validation patterns
@@ -37,7 +40,7 @@ export default function EmployeeKeyForm() {
   const formatPhoneNumber = (value: string) => {
     const phoneNumber = value.replace(/[^\d]/g, '');
     const phoneNumberLength = phoneNumber.length;
-    
+
     if (phoneNumberLength < 4) return phoneNumber;
     if (phoneNumberLength < 7) {
       return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3)}`;
@@ -65,14 +68,14 @@ export default function EmployeeKeyForm() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     let { name, value } = e.target;
-    
+
     // Apply formatting for phone field
     if (name === 'phone') {
       value = formatPhoneNumber(value);
     }
-    
+
     setForm({ ...form, [name]: value });
-    
+
     // Real-time validation
     const error = validateField(name as keyof FormData, value);
     setErrors(prev => ({ ...prev, [name]: error }));
@@ -80,47 +83,46 @@ export default function EmployeeKeyForm() {
 
 
   const handleSubmit = async () => {
+    // Clear previous messages
+    setError('');
+
     // Validate all fields
     const newErrors: Partial<Record<keyof FormData, string>> = {};
     (Object.keys(form) as Array<keyof FormData>).forEach(key => {
       const error = validateField(key, form[key]);
       if (error) newErrors[key] = error;
     });
-    
+
     setErrors(newErrors);
-    
+
     // Don't submit if there are errors
     if (Object.keys(newErrors).length > 0) return;
-    
+
     setLoading(true);
     try {
-      
       const response = await fetch('/api/forms/employee-submits/employee-form', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify(form),
-
       });
 
-        
-      
       if (!response.ok) {
-        throw new Error('Failed to submit form');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to submit form');
       }
-      
+
       const data = await response.json();
-      
+
       // Set the employee key from the API response
       setEmployeeKey(data.employee_key || data.employeeKey);
-      
-      
-      setForm({ 
-        firstName: '', 
-        lastName: '', 
-        email: '', 
-        phone: '', 
+
+      setForm({
+        firstName: '',
+        lastName: '',
+        email: '',
+        phone: '',
         companyName: '',
         gymLocation: ''
       });
@@ -129,26 +131,30 @@ export default function EmployeeKeyForm() {
       setTimeout(() => {
         router.push('keyForgot');
       }, 5000);
-      
+
     } catch (err) {
       console.error('Submission error:', err);
-      
+      setError(err instanceof Error ? err.message : 'Failed to submit form. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const inputClass = (fieldName: keyof FormData) => 
-    `w-full p-3 border rounded-lg transition-colors appearance-none relative block px-3 py-2 border placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:z-10 sm:text-sm ${
-      errors[fieldName] 
-        ? 'border-red-500 focus:border-red-500' 
-        : 'border-gray-300 focus:border-blue-500'
+  const inputClass = (fieldName: keyof FormData) =>
+    `w-full p-3 border rounded-lg transition-colors appearance-none relative block px-3 py-2 border placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-200 focus:z-10 sm:text-sm ${errors[fieldName]
+      ? 'border-red-500 focus:border-red-500'
+      : 'border-gray-300 focus:border-blue-500'
     }`;
 
   return (
     <div className="max-w-2xl mx-auto mt-10 p-6 border rounded-xl shadow-lg bg-white">
+      {/* Back Button */}
+      <div className="mb-6">
+        <BackButton />
+      </div>
+
       <h1 className="text-3xl font-bold mb-6 text-gray-800">Employee Key Information</h1>
-      
+
       <div className="space-y-4">
         {/* Name Fields */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -169,7 +175,7 @@ export default function EmployeeKeyForm() {
               <p className="text-red-500 text-sm mt-1">{errors.firstName}</p>
             )}
           </div>
-          
+
           <div>
             <label className="block text-black text-sm font-medium mb-2">
               Last Name *
@@ -208,7 +214,7 @@ export default function EmployeeKeyForm() {
               <p className="text-red-500 text-sm mt-1">{errors.email}</p>
             )}
           </div>
-          
+
           <div>
             <label className="block text-black text-sm font-medium mb-2">
               Phone Number *
@@ -277,12 +283,24 @@ export default function EmployeeKeyForm() {
         >
           {loading ? 'Submitting...' : 'Submit Information'}
         </button>
-        
+
+        {/* Message Boxes */}
         {employeeKey && (
-          <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg">
-            <p className="font-medium">✅ Information submitted successfully!</p>
-            <p className="mt-2">Your employee key is: <span className="font-mono font-bold text-green-900">{employeeKey}</span></p>
-          </div>
+          <MessageBox
+            type="success"
+            title="Success!"
+            message={`Your information has been submitted successfully! Your employee key is: ${employeeKey}`}
+            onClose={() => setEmployeeKey('')}
+          />
+        )}
+
+        {error && (
+          <MessageBox
+            type="error"
+            title="Submission Failed"
+            message={error}
+            onClose={() => setError('')}
+          />
         )}
       </div>
     </div>

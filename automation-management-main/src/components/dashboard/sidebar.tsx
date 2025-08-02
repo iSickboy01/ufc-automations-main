@@ -2,16 +2,16 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { 
-  FileText, 
-  Workflow, 
-  Mail, 
-  MessageSquare, 
+import {
+  FileText,
+  Workflow,
+  Mail,
+  MessageSquare,
   LogOut,
   X
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { 
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -51,11 +51,11 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen, mobile = false }:
     return (
       <div className={`fixed inset-0 z-50 lg:hidden ${sidebarOpen ? 'block' : 'hidden'}`}>
         {/* Backdrop */}
-        <div 
-          className="fixed inset-0 bg-black/50" 
-          onClick={() => setSidebarOpen(false)} 
+        <div
+          className="fixed inset-0 bg-black/50"
+          onClick={() => setSidebarOpen(false)}
         />
-        
+
         {/* Sidebar panel */}
         <div className="fixed inset-y-0 left-0 flex w-64 flex-col bg-white border-r shadow-xl">
           {/* Header */}
@@ -81,11 +81,10 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen, mobile = false }:
                   key={item.name}
                   asChild
                   variant="ghost"
-                  className={`w-full justify-start ${
-                    isActive 
-                      ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' 
-                      : 'text-gray-900 hover:bg-gray-100'
-                  }`}
+                  className={`w-full justify-start ${isActive
+                    ? 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+                    : 'text-gray-900 hover:bg-gray-100'
+                    }`}
                   onClick={() => setSidebarOpen(false)}
                 >
                   <Link href={item.href}>
@@ -138,7 +137,7 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen, mobile = false }:
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 space-y-1 p-4"> 
+        <nav className="flex-1 space-y-1 p-4">
           {navigation.map((item) => {
             const isActive = pathname.startsWith(item.href)
             return (
@@ -146,11 +145,10 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen, mobile = false }:
                 key={item.name}
                 asChild
                 variant="ghost"
-                className={`w-full justify-start ${
-                  isActive 
-                    ? 'bg-blue-50 text-blue-700 hover:bg-blue-100' 
-                    : 'text-gray-900 hover:bg-gray-100'
-                }`}
+                className={`w-full justify-start ${isActive
+                  ? 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+                  : 'text-gray-900 hover:bg-gray-100'
+                  }`}
               >
                 <Link href={item.href}>
                   <item.icon className="mr-3 h-4 w-4" />

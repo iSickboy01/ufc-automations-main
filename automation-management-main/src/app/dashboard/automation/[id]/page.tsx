@@ -1,4 +1,4 @@
-import AutomationEditorLayout from "@/components/automation-editor-beta";
+import NewAutomationEditor from "@/components/automation-editor/new-automation-editor";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 
@@ -19,5 +19,5 @@ export default async function AutomationPage({
 
   if (!workflow) return notFound();
 
-  return <AutomationEditorLayout workflow={workflow} />;
+  return <NewAutomationEditor workflow={workflow} />;
 }

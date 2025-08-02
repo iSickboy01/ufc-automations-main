@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react';
+import BackButton from '@/components/ui/back-button';
+import MessageBox from '@/components/ui/message-box';
 
 interface FormData {
   firstName: string;
@@ -14,18 +16,19 @@ interface FormData {
 }
 
 export default function WelcomeWorkflowPage() {
-  const [form, setForm] = useState<FormData>({ 
-    firstName: '', 
-    lastName: '', 
-    email: '', 
-    phone: '', 
-    address: '', 
-    city: '', 
-    state: '', 
-    postalCode: '' 
+  const [form, setForm] = useState<FormData>({
+    firstName: '',
+    lastName: '',
+    email: '',
+    phone: '',
+    address: '',
+    city: '',
+    state: '',
+    postalCode: ''
   });
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [error, setError] = useState<string>('');
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
 
   // Validation patterns
@@ -40,7 +43,7 @@ export default function WelcomeWorkflowPage() {
   const formatPhoneNumber = (value: string) => {
     const phoneNumber = value.replace(/[^\d]/g, '');
     const phoneNumberLength = phoneNumber.length;
-    
+
     if (phoneNumberLength < 4) return phoneNumber;
     if (phoneNumberLength < 7) {
       return `(${phoneNumber.slice(0, 3)}) ${phoneNumber.slice(3)}`;
@@ -79,35 +82,38 @@ export default function WelcomeWorkflowPage() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     let { name, value } = e.target;
-    
+
     // Apply formatting for specific fields
     if (name === 'phone') {
       value = formatPhoneNumber(value);
     } else if (name === 'postalCode') {
       value = formatPostalCode(value);
     }
-    
+
     setForm({ ...form, [name]: value });
-    
+
     // Real-time validation
     const error = validateField(name as keyof FormData, value);
     setErrors(prev => ({ ...prev, [name]: error }));
   };
 
   const handleSubmit = async () => {
-    
+    // Clear previous messages
+    setSuccess(false);
+    setError('');
+
     // Validate all fields
     const newErrors: Partial<Record<keyof FormData, string>> = {};
     (Object.keys(form) as Array<keyof FormData>).forEach(key => {
       const error = validateField(key, form[key]);
       if (error) newErrors[key] = error;
     });
-    
+
     setErrors(newErrors);
-    
+
     // Don't submit if there are errors
     if (Object.keys(newErrors).length > 0) return;
-    
+
     setLoading(true);
     try {
       const res = await fetch('/api/forms/5days-pass-submit', {
@@ -118,37 +124,48 @@ export default function WelcomeWorkflowPage() {
 
       if (res.ok) {
         setSuccess(true);
+        setError('');
         // Reset form after successful submission
-        setForm({ 
-          firstName: '', 
-          lastName: '', 
-          email: '', 
-          phone: '', 
-          address: '', 
-          city: '', 
-          state: '', 
-          postalCode: '' 
+        setForm({
+          firstName: '',
+          lastName: '',
+          email: '',
+          phone: '',
+          address: '',
+          city: '',
+          state: '',
+          postalCode: ''
         });
         setErrors({});
+      } else {
+        const errorData = await res.json().catch(() => ({}));
+        setError(errorData.message || 'Failed to submit form. Please try again.');
+        setSuccess(false);
       }
     } catch (err) {
       console.error(err);
+      setError('Network error. Please check your connection and try again.');
+      setSuccess(false);
     } finally {
       setLoading(false);
     }
   };
 
-  const inputClass = (fieldName: keyof FormData) => 
-    `w-full p-3 border rounded-lg transition-colors appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm ${
-      errors[fieldName] 
-        ? 'border-red-500 focus:border-red-500' 
-        : 'border-black-300 focus:border-blue-500'
+  const inputClass = (fieldName: keyof FormData) =>
+    `w-full p-3 border rounded-lg transition-colors appearance-none rounded-md relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 focus:z-10 sm:text-sm ${errors[fieldName]
+      ? 'border-red-500 focus:border-red-500'
+      : 'border-black-300 focus:border-blue-500'
     } focus:outline-none focus:ring-2 focus:ring-blue-200`;
 
   return (
     <div className="max-w-2xl mx-auto mt-10 p-6 border rounded-xl shadow-lg bg-white">
+      {/* Back Button */}
+      <div className="mb-6">
+        <BackButton />
+      </div>
+
       <h1 className="text-3xl font-bold mb-6 text-gray-800">Contact Information</h1>
-      
+
       <div className="space-y-4">
         {/* Name Fields */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -169,7 +186,7 @@ export default function WelcomeWorkflowPage() {
               <p className="text-red-500 text-sm mt-1">{errors.firstName}</p>
             )}
           </div>
-          
+
           <div>
             <label className="block text-black text-sm font-medium mb-2">
               Last Name *
@@ -208,7 +225,7 @@ export default function WelcomeWorkflowPage() {
               <p className="text-red-500 text-sm mt-1">{errors.email}</p>
             )}
           </div>
-          
+
           <div>
             <label className="block text-black text-sm font-medium mb-2">
               Phone Number *
@@ -267,7 +284,7 @@ export default function WelcomeWorkflowPage() {
               <p className="text-red-500 text-sm mt-1">{errors.city}</p>
             )}
           </div>
-          
+
           <div>
             <label className="block text-black text-sm font-medium mb-2">
               State *
@@ -286,7 +303,7 @@ export default function WelcomeWorkflowPage() {
               <p className="text-red-500 text-sm mt-1">{errors.state}</p>
             )}
           </div>
-          
+
           <div>
             <label className="block text-black text-sm font-medium mb-2">
               ZIP Code *
@@ -315,11 +332,24 @@ export default function WelcomeWorkflowPage() {
         >
           {loading ? 'Submitting...' : 'Submit Information'}
         </button>
-        
+
+        {/* Message Boxes */}
         {success && (
-          <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-lg">
-            ✅ Information submitted successfully!
-          </div>
+          <MessageBox
+            type="success"
+            title="Success!"
+            message="Your information has been submitted successfully. We'll be in touch soon!"
+            onClose={() => setSuccess(false)}
+          />
+        )}
+
+        {error && (
+          <MessageBox
+            type="error"
+            title="Submission Failed"
+            message={error}
+            onClose={() => setError('')}
+          />
         )}
       </div>
     </div>

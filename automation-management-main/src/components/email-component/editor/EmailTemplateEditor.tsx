@@ -108,7 +108,7 @@ const Variable = Node.create({
   name: 'variable',
   group: 'inline',
   inline: true,
-  atom: true,
+  atom: false, // Changed to false to allow text styling inheritance
 
   addAttributes() {
     return {
@@ -122,12 +122,23 @@ const Variable = Node.create({
     return [
       {
         tag: 'span[data-type="variable"]',
+        getAttrs: el => ({
+          name: (el as HTMLElement).getAttribute('data-name') || '',
+        }),
       },
     ]
   },
 
   renderHTML({ node }) {
-    return ['span', { 'data-type': 'variable', class: 'variable bg-blue-100 text-blue-700 px-1 py-0.5 rounded text-sm font-medium' }, `{{.${node.attrs.name}}}`]
+    return [
+      'span',
+      {
+        'data-type': 'variable',
+        'data-name': node.attrs.name, // <-- this is critical!
+        class: 'variable bg-blue-100 text-blue-700 px-1 py-0.5 rounded',
+      },
+      `{{.${node.attrs.name}}}`,
+    ]
   },
 })
 
@@ -219,9 +230,77 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
   // Only call editor.commands.setContent if the content is actually different
   useEffect(() => {
     if (editor && initialContent && editor.getHTML() !== initialContent) {
-      editor.commands.setContent(initialContent);
+      // Convert plain text variables to proper Variable nodes before setting content
+      const processedContent = convertPlainTextVariablesToNodes(initialContent);
+      editor.commands.setContent(processedContent);
     }
   }, [editor, initialContent, templateId]);
+
+  // Function to convert plain text variables to proper Variable nodes
+  const convertPlainTextVariablesToNodes = (html: string): string => {
+    if (!html) return html;
+
+    // Create a temporary DOM element to parse the HTML
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+
+    // Function to process text nodes and convert variables
+    const processTextNodes = (node: any) => {
+      if (node.nodeType === 3) { // TEXT_NODE
+        const text = node.textContent || '';
+        const variableRegex = /{{\.([^}]+)}}/g;
+
+        if (variableRegex.test(text)) {
+          // Reset regex for reuse
+          variableRegex.lastIndex = 0;
+
+          const parent = node.parentNode;
+          if (parent) {
+            const parts = text.split(variableRegex);
+            const matches = text.match(variableRegex) || [];
+
+            // Clear the text node
+            node.textContent = '';
+
+            // Add parts and variables
+            for (let i = 0; i < parts.length; i++) {
+              // Add text part
+              if (parts[i]) {
+                const textNode = doc.createTextNode(parts[i]);
+                parent.insertBefore(textNode, node);
+              }
+
+              // Add variable if there is one
+              if (i < matches.length) {
+                const variableMatch = matches[i].match(/{{\.([^}]+)}}/);
+                if (variableMatch) {
+                  const variableName = variableMatch[1].trim();
+                  const variableSpan = doc.createElement('span');
+                  variableSpan.setAttribute('data-type', 'variable');
+                  variableSpan.setAttribute('data-name', variableName);
+                  variableSpan.className = 'variable bg-blue-100 text-blue-700 px-1 py-0.5 rounded';
+                  variableSpan.textContent = `{{.${variableName}}}`;
+                  parent.insertBefore(variableSpan, node);
+                }
+              }
+            }
+
+            // Remove the original empty text node
+            parent.removeChild(node);
+          }
+        }
+      } else if (node.nodeType === 1) { // ELEMENT_NODE
+        // Recursively process child nodes
+        const children = Array.from(node.childNodes);
+        children.forEach(processTextNodes);
+      }
+    };
+
+    // Process all nodes in the document
+    processTextNodes(doc.body);
+
+    return doc.body.innerHTML;
+  };
 
   // Load template variables from database if templateId is provided
   useEffect(() => {
@@ -257,7 +336,9 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     // Load saved template if available
     const savedTemplate = localStorage.getItem(`email-template-${templateId}`);
     if (savedTemplate && editor && !initialContent) {
-      editor.commands.setContent(savedTemplate);
+      // Convert plain text variables to proper Variable nodes before setting content
+      const processedContent = convertPlainTextVariablesToNodes(savedTemplate);
+      editor.commands.setContent(processedContent);
     }
 
     // Only initialize variables if they haven't been set yet and we don't have a templateId
@@ -275,12 +356,19 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
   const insertVariable = useCallback((variableName: string) => {
     if (!editor) return;
 
+    // Get current text styling at cursor position
+    const currentMarks = editor.getAttributes('textStyle');
+
     editor
       .chain()
       .focus()
       .insertContent({
         type: 'variable',
         attrs: { name: variableName },
+        marks: [
+          // Apply current text styling to the variable
+          { type: 'textStyle', attrs: currentMarks }
+        ]
       })
       .run();
   }, [editor])
@@ -670,8 +758,11 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
           border-radius: 0.25rem;
           padding: 0.125rem 0.25rem;
           color: rgb(29, 78, 216);
-          font-weight: 500;
           white-space: nowrap;
+          /* Variables will inherit font-family and font-size from parent */
+          font-family: inherit !important;
+          font-size: inherit !important;
+          font-weight: inherit !important;
         }
         .ProseMirror p.is-editor-empty:first-child::before {
           content: attr(data-placeholder);

@@ -19,6 +19,8 @@ import ReactFlow, {
 } from "reactflow";
 import { nanoid } from "nanoid";
 import type { EnhancedAction } from "@/lib/inngest/workflowActions";
+import CustomNode from "./custom-node";
+import { ActionsProvider } from "./actions-context";
 import "reactflow/dist/style.css";
 
 interface EditorCanvasProps {
@@ -30,6 +32,10 @@ interface EditorCanvasProps {
 
 const edgeTypes = {
   default: DefaultEdgeWithLabel,
+};
+
+const nodeTypes = {
+  custom: CustomNode,
 };
 
 function deepEqual(a: any, b: any) {
@@ -111,7 +117,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
 
     const trueBranchNode: Node = {
       id: trueBranchId,
-      type: "default",
+      type: "custom",
       position: { x: position.x - 150, y: position.y + 150 },
       data: {
         label: "True Branch",
@@ -129,7 +135,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
 
     const falseBranchNode: Node = {
       id: falseBranchId,
-      type: "default",
+      type: "custom",
       position: { x: position.x + 150, y: position.y + 150 },
       data: {
         label: "False Branch",
@@ -289,12 +295,14 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
         const id = nanoid();
         const newNode = {
           id,
-          type: "default",
+          type: "custom",
           position,
           data: {
             label: action.name,
             kind: action.kind,
             inputs: defaultInputs,
+            category: action.category,
+            icon: action.icon,
           },
         };
 
@@ -559,25 +567,29 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
 
   return (
     <div className="w-full h-full" ref={canvasRef}>
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        edgeTypes={edgeTypes}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        onNodeClick={handleNodeClick}
-        onPaneClick={handlePaneClick}
-        onDrop={onDrop}
-        onDragOver={onDragOver}
-        fitView
-        snapToGrid
-        snapGrid={[16, 16]}
-      >
-        <Background gap={16} color="#aaa" />
-        <MiniMap zoomable pannable />
-        <Controls />
-      </ReactFlow>
+      <ActionsProvider actions={actions}>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          onNodeClick={handleNodeClick}
+          onPaneClick={handlePaneClick}
+          onDrop={onDrop}
+          onDragOver={onDragOver}
+          fitView
+          defaultViewport={{ x: 0, y: 0, zoom: 0.6 }}
+          snapToGrid
+          snapGrid={[16, 16]}
+        >
+          <Background gap={16} color="#aaa" />
+          <MiniMap zoomable pannable />
+          <Controls position="bottom-left" />
+        </ReactFlow>
+      </ActionsProvider>
 
       <BranchSelectionModal
         isOpen={showBranchModal}

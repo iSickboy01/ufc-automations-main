@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import BackButton from '@/components/ui/back-button';
+import MessageBox from '@/components/ui/message-box';
 
 function KeyForgotPage() {
   const [email, setEmail] = useState('');
@@ -18,7 +20,7 @@ function KeyForgotPage() {
 
   const handleSubmit = async (e: React.FormEvent | React.KeyboardEvent) => {
     e.preventDefault();
-    
+
     if (!email.trim()) {
       setError('Please enter your email address');
       return;
@@ -39,8 +41,8 @@ function KeyForgotPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ 
-          email: email.trim() 
+        body: JSON.stringify({
+          email: email.trim()
         }),
       });
 
@@ -52,8 +54,8 @@ function KeyForgotPage() {
 
       // Show success message
       setSuccess(true);
-      setEmail(''); 
-      
+      setEmail('');
+
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred while recovering your key');
     } finally {
@@ -68,6 +70,11 @@ function KeyForgotPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
+        {/* Back Button */}
+        <div className="flex justify-start">
+          <BackButton />
+        </div>
+
         <div>
           <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
             Recover Employee Key
@@ -76,7 +83,7 @@ function KeyForgotPage() {
             Enter your email address to recover your employee key
           </p>
         </div>
-        
+
         {!success ? (
           <div className="mt-8 space-y-6">
             <div>
@@ -102,9 +109,12 @@ function KeyForgotPage() {
             </div>
 
             {error && (
-              <div className="text-red-600 text-sm text-center bg-red-50 border border-red-200 rounded-md p-3">
-                {error}
-              </div>
+              <MessageBox
+                type="error"
+                title="Error"
+                message={error}
+                onClose={() => setError('')}
+              />
             )}
 
             <div>
@@ -130,20 +140,12 @@ function KeyForgotPage() {
           </div>
         ) : (
           <div className="mt-8 space-y-6">
-            <div className="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-4 rounded-lg text-center">
-              <div className="flex items-center justify-center mb-3">
-                <svg className="w-8 h-8 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-                <p className="font-semibold text-lg">Request Received</p>
-              </div>
-              <p className="text-blue-700 leading-relaxed">
-                Your request has been received and you'll receive an email with your employee key if your email is in our system.
-              </p>
-              <p className="mt-3 text-sm text-blue-600">
-                Please check your email inbox (and spam folder) within the next few minutes.
-              </p>
-            </div>
+            <MessageBox
+              type="success"
+              title="Request Received"
+              message="Your request has been received and you'll receive an email with your employee key if your email is in our system. Please check your email inbox (and spam folder) within the next few minutes."
+              showCloseButton={false}
+            />
 
             <div>
               <button
