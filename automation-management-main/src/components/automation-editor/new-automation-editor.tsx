@@ -4,10 +4,7 @@ import { WorkflowProvider, useWorkflow } from "./workflow-provider";
 import EditorCanvas from "./editor-canvas";
 import NodeInspector from "./node-inspector";
 import { actions } from "@/lib/inngest/workflowActions";
-import { SaveButton } from "./save-button";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
-import { useRouter } from "next/navigation";
+
 import {
     Card,
     CardHeader,
@@ -223,28 +220,10 @@ function NewAutomationEditorInner({ workflow }: { workflow?: Workflow }) {
 
 
 
-    const router = useRouter();
-
     return (
-        <div className="flex h-screen bg-gray-50">
+        <div className="flex h-full bg-gray-50">
             {/* Main Editor Area */}
             <div className="flex-1 relative">
-                {/* Top Navigation Bar - Inside the editor area */}
-                <div className="absolute top-0 left-4 right-4 z-20 flex items-center justify-between bg-white/90 backdrop-blur-sm border border-gray-200 rounded-lg px-4 py-2 shadow-sm">
-                    {/* Back Button */}
-                    <Button
-                        variant="ghost"
-                        onClick={() => router.push("/dashboard/automation")}
-                        className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
-                    >
-                        <ArrowLeft className="w-4 h-4" />
-                        Back to Workflows
-                    </Button>
-
-                    {/* Save Button */}
-                    <SaveButton workflowDraft={workflow} />
-                </div>
-
                 <EditorCanvas
                     actions={actions}
                     initialNodes={initialData.nodes}
@@ -266,9 +245,5 @@ export default function NewAutomationEditor({
     initialEdges = [],
     onChange
 }: NewAutomationEditorProps) {
-    return (
-        <WorkflowProvider initialNodes={initialNodes} initialEdges={initialEdges}>
-            <NewAutomationEditorInner workflow={workflow} />
-        </WorkflowProvider>
-    );
+    return <NewAutomationEditorInner workflow={workflow} />;
 } 

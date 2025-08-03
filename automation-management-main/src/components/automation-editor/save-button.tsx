@@ -1,3 +1,5 @@
+"use client";
+
 import { useWorkflowState } from "@/components/automation-editor/workflow-provider";
 import { SaveIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -120,7 +122,7 @@ export function SaveButton({ workflowDraft }: { workflowDraft: any }) {
     <Button
       onClick={handleSave}
       disabled={isSaving}
-      className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+      className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-50 disabled:cursor-not-allowed px-6 py-2 rounded-lg shadow-md hover:shadow-lg transition-all duration-200 font-medium"
     >
       <SaveIcon className="w-4 h-4" />
       {isSaving ? "Saving..." : "Save changes"}

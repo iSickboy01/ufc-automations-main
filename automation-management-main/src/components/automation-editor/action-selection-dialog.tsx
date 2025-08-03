@@ -89,14 +89,14 @@ export default function ActionSelectionDialog({
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden">
-                <DialogHeader>
+            <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
+                <DialogHeader className="flex-shrink-0">
                     <DialogTitle className="text-xl font-semibold">Add Action</DialogTitle>
                 </DialogHeader>
 
-                <div className="flex flex-col h-full">
+                <div className="flex flex-col flex-1 min-h-0">
                     {/* Search Bar */}
-                    <div className="mb-4">
+                    <div className="mb-4 flex-shrink-0">
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
                             <Input
@@ -109,7 +109,7 @@ export default function ActionSelectionDialog({
                     </div>
 
                     {/* Category Filter */}
-                    <div className="mb-4 flex flex-wrap gap-2">
+                    <div className="mb-4 flex flex-wrap gap-2 flex-shrink-0">
                         {categories.map((category) => (
                             <Button
                                 key={category}
@@ -124,8 +124,8 @@ export default function ActionSelectionDialog({
                     </div>
 
                     {/* Actions List */}
-                    <div className="flex-1 overflow-y-auto">
-                        <div className="grid grid-cols-1 gap-3">
+                    <div className="flex-1 overflow-y-auto min-h-0">
+                        <div className="grid grid-cols-1 gap-3 pb-4">
                             {filteredActions.map((action) => {
                                 const IconComponent = getActionIcon(action.category || "communication", action.icon);
                                 const categoryColor = getCategoryColor(action.category || "communication");
