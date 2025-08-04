@@ -32,6 +32,7 @@ import * as Tooltip from '@radix-ui/react-tooltip';
 import { Bold, Italic, Heading2, Heading3, AlignLeft, AlignCenter, AlignRight, ListOrdered, List, Link as LinkIcon, Eye, EyeOff, Save } from 'lucide-react';
 import VariableTabs from './variables/VariableTabsComponent'
 import AddVariableComponent from './variables/AddVariableComponent'
+import UniversalVariableSelector from './variables/UniversalVariableSelector'
 import EmailTemplateBackgroundEditor from './background/EmailTemplateBackgroundEditor'
 import TableRow from '@tiptap/extension-table-row'
 import TableHeader from '@tiptap/extension-table-header'
@@ -126,6 +127,17 @@ const Variable = Node.create({
           name: (el as HTMLElement).getAttribute('data-name') || '',
         }),
       },
+      {
+        tag: 'span',
+        getAttrs: el => {
+          const text = (el as HTMLElement).textContent || '';
+          const match = text.match(/\{\{contact\.(\w+)\}\}/);
+          if (match) {
+            return { name: match[1] };
+          }
+          return false;
+        },
+      },
     ]
   },
 
@@ -137,7 +149,7 @@ const Variable = Node.create({
         'data-name': node.attrs.name, // <-- this is critical!
         class: 'variable bg-blue-100 text-blue-700 px-1 py-0.5 rounded',
       },
-      `{{.${node.attrs.name}}}`,
+      `{{contact.${node.attrs.name}}}`,
     ]
   },
 })
@@ -248,7 +260,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     const processTextNodes = (node: any) => {
       if (node.nodeType === 3) { // TEXT_NODE
         const text = node.textContent || '';
-        const variableRegex = /{{\.([^}]+)}}/g;
+        const variableRegex = /{{contact\.([^}]+)}}/g;
 
         if (variableRegex.test(text)) {
           // Reset regex for reuse
@@ -272,14 +284,14 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
 
               // Add variable if there is one
               if (i < matches.length) {
-                const variableMatch = matches[i].match(/{{\.([^}]+)}}/);
+                const variableMatch = matches[i].match(/{{contact\.([^}]+)}}/);
                 if (variableMatch) {
                   const variableName = variableMatch[1].trim();
                   const variableSpan = doc.createElement('span');
                   variableSpan.setAttribute('data-type', 'variable');
                   variableSpan.setAttribute('data-name', variableName);
                   variableSpan.className = 'variable bg-blue-100 text-blue-700 px-1 py-0.5 rounded';
-                  variableSpan.textContent = `{{.${variableName}}}`;
+                  variableSpan.textContent = `{{contact.${variableName}}}`;
                   parent.insertBefore(variableSpan, node);
                 }
               }
@@ -1268,14 +1280,14 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                 {/* Sidebar */}
                 <div className="w-[380px] min-w-[380px] max-w-[420px] h-full bg-white rounded-2xl shadow-lg p-6 flex flex-col gap-4 border border-gray-100 overflow-hidden">
                   <div className="flex-1 flex flex-col">
-                    <AddVariableComponent
-                      existingVariables={variables}
-                      onAddVariable={handleAddVariable}
-                      onVariableAdded={refreshVariables}
+                    <UniversalVariableSelector
                       templateId={templateId}
-                      templateVariables={templateVariables}
-                      onVariableUpdated={refreshVariables}
-                      onVariableDeleted={refreshVariables}
+                      onVariablesChange={(newVariables) => {
+                        setVariables(newVariables);
+                        if (onVariablesChange) {
+                          onVariablesChange(newVariables);
+                        }
+                      }}
                     />
                     <div className="my-2 border-t" />
                     <div className="flex-1 overflow-hidden">
@@ -1325,8 +1337,8 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                   placeholder="e.g. firstName, companyName"
                 />
                 <div className="bg-gray-50 p-2 rounded">
-                  <span className="text-xs text-gray-500">Current: <code className="bg-blue-50 text-blue-700 px-1">{`{{.${editingVariable}}}`}</code></span><br />
-                  <span className="text-xs text-gray-500">New: <code className="bg-blue-50 text-blue-700 px-1">{`{{.${newVariableName}}}`}</code></span>
+                  <span className="text-xs text-gray-500">Current: <code className="bg-blue-50 text-blue-700 px-1">{`{{contact.${editingVariable}}}`}</code></span><br />
+                  <span className="text-xs text-gray-500">New: <code className="bg-blue-50 text-blue-700 px-1">{`{{contact.${newVariableName}}}`}</code></span>
                 </div>
               </div>
               <DialogFooter>

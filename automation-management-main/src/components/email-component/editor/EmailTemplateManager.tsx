@@ -15,6 +15,7 @@ import {
   TemplateVariable,
   updateVariable
 } from '@/services/emailTemplateService'
+import { getTemplateVariableUsage } from '@/services/universalVariableService'
 import EmailTemplateEditor from '@/components/email-component/editor/EmailTemplateEditor'
 import AddVariableComponent from '@/components/email-component/editor/variables/AddVariableComponent'
 // Material UI imports
@@ -98,11 +99,38 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
     try {
       setLoading(true);
       const templates = await getAllTemplates();
-      setTemplateList(templates);
+
+      // Load variable usage for each template
+      const templatesWithVariables = await Promise.all(
+        templates.map(async (template) => {
+          try {
+            const variableUsage = await getTemplateVariableUsage(template.id);
+            const variableKeys = variableUsage.map(u => u.variable?.key || '').filter(Boolean);
+            return {
+              ...template,
+              variables: variableKeys.map(key => ({
+                id: key,
+                key,
+                name: key,
+                type: 'TEXT' as any,
+                required: false,
+                emailTemplateId: template.id,
+                createdAt: new Date(),
+                updatedAt: new Date()
+              }))
+            };
+          } catch (error) {
+            console.error(`Error loading variables for template ${template.id}:`, error);
+            return template;
+          }
+        })
+      );
+
+      setTemplateList(templatesWithVariables);
 
       // Select first template if none selected
-      if (templates.length > 0 && !selectedTemplate) {
-        const firstTemplate = templates[0];
+      if (templatesWithVariables.length > 0 && !selectedTemplate) {
+        const firstTemplate = templatesWithVariables[0];
         setSelectedTemplate(firstTemplate);
         setCurrentHtml(firstTemplate.defaultContent);
         setPreviewData(getPreviewDataObject(firstTemplate));
@@ -169,16 +197,8 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
         name: newTemplateName,
         description: newTemplateDesc,
         defaultContent: '<p>Start creating your template here...</p>',
-        variables: [
-          { key: 'firstName', name: 'First Name', type: VariableTypeEnum.TEXT, required: false },
-          { key: 'lastName', name: 'Last Name', type: VariableTypeEnum.TEXT, required: false },
-          { key: 'email', name: 'Email', type: VariableTypeEnum.EMAIL, required: true }
-        ],
-        previewData: {
-          firstName: 'John',
-          lastName: 'Doe',
-          email: 'john.doe@example.com'
-        }
+        variables: [],
+        previewData: {}
       });
       setTemplateList(prev => [...prev, newTemplate]);
       setSelectedTemplate(newTemplate);

@@ -5,18 +5,18 @@ import { PreviewData } from '@/types/email-templates'
 import ExportOptionsComponent from '@/components/email-component/editor/sections/export/ExportOptionsComponent'
 import { getTemplateHeaderFooter, applyHeaderFooterToContent } from '@/services/emailTemplateService'
 // Import Ant Design components
-import { 
-  Card, 
-  Typography, 
-  Button, 
-  Space, 
+import {
+  Card,
+  Typography,
+  Button,
+  Space,
   Tooltip,
   Select,
   Spin
 } from 'antd'
-import { 
-  MailOutlined, 
-  PrinterOutlined, 
+import {
+  MailOutlined,
+  PrinterOutlined,
   MobileOutlined,
   LaptopOutlined,
   LoadingOutlined
@@ -63,16 +63,16 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({
   // Apply header/footer to the preview
   const applyHeaderFooterToPreview = async () => {
     setLoading(true);
-    
+
     try {
       // First, replace variables in the provided HTML
       let processedHtml = html;
-      
+
       Object.entries(previewData).forEach(([key, value]) => {
-        const regex = new RegExp(`{{\.${key}}}`, 'g');
+        const regex = new RegExp(`{{contact\.${key}}}`, 'g');
         processedHtml = processedHtml.replace(regex, String(value || ''));
       });
-      
+
       // Try to apply header/footer from database
       try {
         const htmlWithHeaderFooter = await applyHeaderFooterToContent(templateId, processedHtml, previewData);
@@ -80,7 +80,7 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({
         setHeaderFooterApplied(true);
       } catch (error) {
         console.error('Error applying header/footer:', error);
-        
+
         // Fallback to just the processed HTML without header/footer
         setPreviewHtml(processedHtml);
         setHeaderFooterApplied(false);
@@ -96,7 +96,7 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({
   const handlePrintPreview = () => {
     const printWindow = window.open('', '_blank');
     if (!printWindow) return;
-    
+
     printWindow.document.write(`
       <!DOCTYPE html>
       <html>
@@ -117,7 +117,7 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({
       </body>
       </html>
     `);
-    
+
     printWindow.document.close();
   }
 
@@ -127,7 +127,7 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({
         ...previewData,
         [key]: value
       };
-      
+
       onUpdatePreviewData(updatedData);
     }
   }
@@ -142,10 +142,10 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({
       <div className="bg-white border-b mb-4 pb-4">
         <Space direction="horizontal" className="flex flex-wrap gap-2 justify-between">
           <Text strong className="text-lg">Email Preview</Text>
-          
+
           <Space>
             <Tooltip title="Toggle mobile view">
-              <Button 
+              <Button
                 icon={viewMode === 'mobile' ? <LaptopOutlined /> : <MobileOutlined />}
                 onClick={() => setViewMode(viewMode === 'mobile' ? 'desktop' : 'mobile')}
                 type={viewMode === 'mobile' ? 'primary' : 'default'}
@@ -154,7 +154,7 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({
             <Tooltip title="Print preview">
               <Button icon={<PrinterOutlined />} onClick={handlePrintPreview} />
             </Tooltip>
-            
+
             {/* Export Options Component */}
             <ExportOptionsComponent
               html={previewHtml}
@@ -166,27 +166,27 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({
           </Space>
         </Space>
       </div>
-      
+
       {/* Main Preview Area */}
       <div className="flex flex-col lg:flex-row">
         <div className={`${showVariablePanel ? 'w-full lg:w-3/4 mb-4 lg:mb-0 lg:pr-4' : 'w-full'}`}>
           <div className={`bg-gray-100 p-4 ${viewMode === 'mobile' ? 'max-w-sm mx-auto' : 'w-full'}`}>
-            <Card 
-              className="shadow-md mx-auto" 
+            <Card
+              className="shadow-md mx-auto"
               styles={{ body: { padding: viewMode === 'mobile' ? '16px' : '32px' } }}
             >
               <div className="flex items-center mb-4 border-b pb-2">
                 <MailOutlined className="text-blue-500 mr-2" />
                 <Text strong>Email Subject Would Appear Here</Text>
               </div>
-              
+
               {loading ? (
                 <div className="flex justify-center items-center py-20">
                   <Spin indicator={<LoadingOutlined style={{ fontSize: 24 }} spin />} />
                   <Text className="ml-2">Loading preview...</Text>
                 </div>
               ) : (
-                <div 
+                <div
                   className="prose max-w-none"
                   dangerouslySetInnerHTML={{ __html: previewHtml }}
                 />
@@ -194,7 +194,7 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({
             </Card>
           </div>
         </div>
-        
+
         {showVariablePanel && (
           <div className="w-full lg:w-1/4">
             <Card className="h-full shadow-sm">
@@ -216,7 +216,7 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({
           </div>
         )}
       </div>
-      
+
       {/* Status information about template */}
       {!loading && !headerFooterApplied && (
         <div className="mt-4 p-2 bg-yellow-50 text-yellow-700 text-sm rounded border border-yellow-200">
