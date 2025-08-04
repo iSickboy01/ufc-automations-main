@@ -85,9 +85,10 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                 setSelectedCustom('');
             }
 
-            // Notify parent
+            // Notify parent with updated variables
             if (onVariablesChange) {
-                const variableKeys = [...templateUsage, newUsage].map(u => u.variable?.key || '').filter(Boolean);
+                const updatedUsage = [...templateUsage, newUsage];
+                const variableKeys = updatedUsage.map(u => u.variable?.key || '').filter(Boolean);
                 onVariablesChange(variableKeys);
             }
         } catch (error) {
@@ -100,9 +101,10 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
             await removeTemplateVariableUsage(templateId, usageId);
             setTemplateUsage(prev => prev.filter(u => u.id !== usageId));
 
-            // Notify parent
+            // Notify parent with updated variables
             if (onVariablesChange) {
-                const variableKeys = templateUsage.filter(u => u.id !== usageId).map(u => u.variable?.key || '').filter(Boolean);
+                const updatedUsage = templateUsage.filter(u => u.id !== usageId);
+                const variableKeys = updatedUsage.map(u => u.variable?.key || '').filter(Boolean);
                 onVariablesChange(variableKeys);
             }
         } catch (error) {
