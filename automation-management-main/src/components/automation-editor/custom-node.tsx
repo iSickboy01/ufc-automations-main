@@ -34,13 +34,16 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
         const isIfElseNode = data.kind === "custom:if";
         
         if (isIfElseNode) {
-            // For if/else nodes, allow normal branching behavior
+            // For if/else nodes, position actions on different branches to avoid overlap
+            const existingBranchConnections = edges.filter(edge => edge.source === id);
+            const leftBranchOffset = existingBranchConnections.length % 2 === 0 ? -150 : 150; // Alternate between left and right
+            
             const newNode = {
                 id: newNodeId,
                 type: "custom",
                 position: {
-                    x: xPos || 0,
-                    y: (yPos || 0) + 120, // Position below current node
+                    x: (xPos || 0) + leftBranchOffset, // Offset to left or right
+                    y: (yPos || 0) + 150 + (Math.floor(existingBranchConnections.length / 2) * 120), // Stack vertically
                 },
                 data: {
                     label: selectedAction.name,
@@ -56,7 +59,18 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
                 source: id,
                 target: newNodeId,
                 type: "default",
-                data: {},
+                data: {
+                    conditional: {
+                        type: existingBranchConnections.length % 2 === 0 ? "if" : "else",
+                        ref: "!ref($.output.result)"
+                    }
+                },
+                label: existingBranchConnections.length % 2 === 0 ? "True" : "False",
+                markerEnd: { type: MarkerType.ArrowClosed },
+                style: {
+                    stroke: existingBranchConnections.length % 2 === 0 ? '#10b981' : '#ef4444',
+                    strokeWidth: 2,
+                },
             };
 
             // Add new node and edge

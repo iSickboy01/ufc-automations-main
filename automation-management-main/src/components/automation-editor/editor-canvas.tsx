@@ -342,7 +342,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
           }
         }
 
-        // 2. CREATE VISUAL BRANCHES FOR IF/ELSE
+        // 2. CREATE VISUAL BRANCHES FOR IF/ELSE (only create placeholders initially)
         if (action.kind === "custom:if") {
           const { nodes: branchNodes, edges: branchEdges } = createIfElseBranches(id, position);
 
@@ -542,15 +542,21 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
       markerEnd: { type: MarkerType.ArrowClosed },
     }));
 
-    // Recreate branch nodes for if/else actions
+    // Only create branch nodes for if/else actions that don't already have connections
     const allNodes = [...importedNodes];
     const allEdges = [...importedEdges];
 
     importedNodes.forEach((node: { data: { kind: string; }; id: string; position: { x: number; y: number; }; }) => {
       if (node.data.kind === "custom:if") {
-        const { nodes: branchNodes, edges: branchEdges } = createIfElseBranches(node.id, node.position);
-        allNodes.push(...branchNodes);
-        allEdges.push(...branchEdges);
+        // Check if this if/else node already has outgoing edges (meaning it has actions connected)
+        const hasConnections = importedEdges.some((edge: any) => edge.source === node.id);
+        
+        // Only create placeholder branches if there are no existing connections
+        if (!hasConnections) {
+          const { nodes: branchNodes, edges: branchEdges } = createIfElseBranches(node.id, node.position);
+          allNodes.push(...branchNodes);
+          allEdges.push(...branchEdges);
+        }
       }
     });
 
