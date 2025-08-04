@@ -22,11 +22,13 @@ import { Textarea } from '@/components/ui/textarea';
 interface UniversalVariableSelectorProps {
     templateId: string;
     onVariablesChange?: (variables: string[]) => void;
+    onInsertVariable?: (variableName: string) => void;
 }
 
 const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
     templateId,
-    onVariablesChange
+    onVariablesChange,
+    onInsertVariable
 }) => {
     const [standardVariables, setStandardVariables] = useState<UniversalVariable[]>([]);
     const [customVariables, setCustomVariables] = useState<UniversalVariable[]>([]);
@@ -299,13 +301,25 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                                                 <Badge variant="destructive">Required</Badge>
                                             )}
                                         </div>
-                                        <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            onClick={() => handleRemoveVariable(usage.id)}
-                                        >
-                                            <X className="h-4 w-4" />
-                                        </Button>
+                                        <div className="flex items-center gap-1">
+                                            {onInsertVariable && (
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() => onInsertVariable(usage.variable?.key || '')}
+                                                    title="Insert variable into editor"
+                                                >
+                                                    Insert
+                                                </Button>
+                                            )}
+                                            <Button
+                                                size="sm"
+                                                variant="ghost"
+                                                onClick={() => handleRemoveVariable(usage.id)}
+                                            >
+                                                <X className="h-4 w-4" />
+                                            </Button>
+                                        </div>
                                     </div>
                                 ))}
                             </div>
