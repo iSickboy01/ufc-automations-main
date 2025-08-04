@@ -64,6 +64,7 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
             source: id,
             target: newNodeId,
             type: "default",
+            markerEnd: { type: MarkerType.ArrowClosed },
             data: {},
         };
 
@@ -189,6 +190,7 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
             source: targetBranchId,
             target: actionNodeId,
             type: "default",
+            markerEnd: { type: MarkerType.ArrowClosed },
             data: {},
         };
 
