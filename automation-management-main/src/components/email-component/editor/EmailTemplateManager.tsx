@@ -10,14 +10,11 @@ import {
   templateToSimpleFormat,
   getPreviewDataObject,
   EmailTemplateWithRelations,
-  addVariable,
-  deleteVariable,
-  TemplateVariable,
-  updateVariable
+
 } from '@/services/emailTemplateService'
 import { getTemplateVariableUsage } from '@/services/universalVariableService'
 import EmailTemplateEditor from '@/components/email-component/editor/EmailTemplateEditor'
-import AddVariableComponent from '@/components/email-component/editor/variables/AddVariableComponent'
+
 // Material UI imports
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
@@ -284,118 +281,7 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
     router.push('/email-preview');
   };
 
-  // Handle adding a new variable
-  const handleAddVariable = async (variableName: string) => {
-    if (!selectedTemplate) return;
 
-    try {
-      // First check if variable already exists
-      if (selectedTemplate.variables.some(v => v.key === variableName)) {
-        setSnackbar({ open: true, message: `Variable ${variableName} already exists`, severity: 'error' });
-        return;
-      }
-
-      // Format the display name from the key
-      const displayName = variableName.charAt(0).toUpperCase() +
-        variableName.slice(1).replace(/([A-Z])/g, ' $1').trim();
-
-      // Add the variable through the API
-      const newVariable = await addVariable(selectedTemplate.id, {
-        key: variableName,
-        name: displayName,
-        type: VariableTypeEnum.TEXT,
-        required: false
-      });
-
-      // Update local state
-      setSelectedTemplate(prev => {
-        if (!prev) return prev;
-
-        return {
-          ...prev,
-          variables: [...prev.variables, newVariable]
-        };
-      });
-
-      // Update preview data with an empty value for the new variable
-      const updatedPreviewData = { ...previewData, [variableName]: '' };
-      setPreviewData(updatedPreviewData);
-
-      // Update preview data in the database
-      await updatePreviewData(selectedTemplate.id, updatedPreviewData);
-
-      setSnackbar({ open: true, message: `Variable {{.${variableName}}} added successfully`, severity: 'success' });
-    } catch (error) {
-      console.error('Error adding variable:', error);
-      setSnackbar({ open: true, message: 'Failed to add variable', severity: 'error' });
-    }
-  };
-
-  // Handle variable deletion
-  const handleDeleteVariable = async (variableName: string) => {
-    if (!selectedTemplate) return;
-
-    try {
-      // Find the variable to delete
-      const variableToDelete = selectedTemplate.variables.find(v => v.key === variableName);
-
-      if (!variableToDelete) {
-        setSnackbar({ open: true, message: `Variable ${variableName} not found`, severity: 'error' });
-        return;
-      }
-
-      // Delete the variable from the database
-      await deleteVariable(selectedTemplate.id, variableToDelete.id);
-
-      // Update local state
-      setSelectedTemplate(prev => {
-        if (!prev) return prev;
-
-        return {
-          ...prev,
-          variables: prev.variables.filter(v => v.key !== variableName)
-        };
-      });
-
-      // Update preview data by removing the variable
-      const updatedPreviewData = { ...previewData };
-      delete updatedPreviewData[variableName];
-      setPreviewData(updatedPreviewData);
-
-      // Update preview data in the database
-      await updatePreviewData(selectedTemplate.id, updatedPreviewData);
-
-      setSnackbar({ open: true, message: `Variable ${variableName} deleted successfully`, severity: 'success' });
-    } catch (error) {
-      console.error('Error deleting variable:', error);
-      setSnackbar({ open: true, message: 'Failed to delete variable', severity: 'error' });
-    }
-  };
-
-  // Handle variable update
-  const handleUpdateVariable = async (variableId: string, updates: Partial<TemplateVariable>) => {
-    if (!selectedTemplate) return;
-
-    try {
-      // Update the variable in the database
-      const updatedVariable = await updateVariable(selectedTemplate.id, variableId, updates);
-
-      // Update local state
-      setSelectedTemplate(prev => {
-        if (!prev) return prev;
-
-        return {
-          ...prev,
-          variables: prev.variables.map(v => v.id === variableId ? updatedVariable : v)
-        };
-      });
-
-      setSnackbar({ open: true, message: 'Variable updated successfully', severity: 'success' });
-    } catch (error) {
-      console.error('Error updating variable:', error);
-      setSnackbar({ open: true, message: 'Failed to update variable', severity: 'error' });
-    }
-  };
 
   // Get variables for the selected template
   const getVariableKeys = useMemo(() => {

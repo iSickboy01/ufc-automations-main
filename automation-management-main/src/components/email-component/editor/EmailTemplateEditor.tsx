@@ -11,12 +11,8 @@ import Color from '@tiptap/extension-color'
 import TextStyle from '@tiptap/extension-text-style'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { Node } from '@tiptap/core'
-import type { PreviewData, TemplateVariable } from '@/types/email-templates'
+import type { PreviewData } from '@/types/email-templates'
 import {
-  getVariablesByTemplateId,
-  addVariable,
-  updateVariable,
-  deleteVariable,
   updatePreviewData
 } from '@/services/emailTemplateService';
 import ExportOptionsComponent from '@/components/email-component/editor/sections/export/ExportOptionsComponent';
@@ -30,8 +26,6 @@ import SocialLinksComponent from '@/components/email-component/editor/sections/S
 import { Button } from '@/components/ui/button';
 import * as Tooltip from '@radix-ui/react-tooltip';
 import { Bold, Italic, Heading2, Heading3, AlignLeft, AlignCenter, AlignRight, ListOrdered, List, Link as LinkIcon, Eye, EyeOff, Save } from 'lucide-react';
-import VariableTabs from './variables/VariableTabsComponent'
-import AddVariableComponent from './variables/AddVariableComponent'
 import UniversalVariableSelector from './variables/UniversalVariableSelector'
 import EmailTemplateBackgroundEditor from './background/EmailTemplateBackgroundEditor'
 import TableRow from '@tiptap/extension-table-row'
@@ -163,8 +157,6 @@ interface EmailTemplateEditorProps {
   onHtmlChange?: (html: string) => void;
   previewData?: PreviewData;
   onVariablesChange?: (variables: string[]) => void;
-  onAddVariable?: (variableName: string) => Promise<void>;
-  onDeleteVariable?: (variableName: string) => Promise<void>;
 }
 
 const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
@@ -176,17 +168,13 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
   onHtmlChange,
   previewData = {},
   onVariablesChange,
-  onAddVariable,
-  onDeleteVariable,
 }) => {
   const [isMounted, setIsMounted] = useState<boolean>(false)
   const [htmlOutput, setHtmlOutput] = useState<string>('')
   const [previewMode, setPreviewMode] = useState<boolean>(false)
   const [localPreviewData, setLocalPreviewData] = useState<PreviewData>(previewData)
   const [variables, setVariables] = useState<string[]>(availableVariables)
-  const [isEditModalVisible, setIsEditModalVisible] = useState<boolean>(false)
-  const [editingVariable, setEditingVariable] = useState<string>('')
-  const [newVariableName, setNewVariableName] = useState<string>('')
+
   const [tabValue, setTabValue] = useState('content');
 
   // Toast notification state
@@ -199,9 +187,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
   // Save loading state
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
-  const [variablesLoading, setVariablesLoading] = useState<boolean>(false);
-  const [templateVariables, setTemplateVariables] = useState<TemplateVariable[]>([]);
-  const lastFetchedTemplateId = useRef<string | null>(null);
+
 
   const editor = useEditor({
     extensions: [
@@ -314,31 +300,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     return doc.body.innerHTML;
   };
 
-  // Load template variables from database if templateId is provided
-  useEffect(() => {
-    if (templateId && templateId !== 'default-template' && lastFetchedTemplateId.current !== templateId) {
-      console.log('Fetching variables for template:', templateId);
-      setVariablesLoading(true);
-      getVariablesByTemplateId(templateId)
-        .then(variables => {
-          console.log('Fetched variables:', variables);
-          setTemplateVariables(variables.map(variable => ({
-            ...variable,
-            type: variable.type.toLowerCase() as TemplateVariable['type'],
-          })));
-          setVariables(variables.map(v => v.key));
-          setVariablesLoading(false);
-          lastFetchedTemplateId.current = templateId;
-        })
-        .catch(error => {
-          console.error('Error loading template variables:', error);
-          setVariablesLoading(false);
-        });
-    } else if (!templateId || templateId === 'default-template') {
-      console.log('Using default availableVariables:', availableVariables);
-      setVariables(availableVariables);
-    }
-  }, [templateId]);
+
 
 
   // Handle Next.js hydration
@@ -385,237 +347,12 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       .run();
   }, [editor])
 
-  // Add a new variable
-  const handleAddVariable = async (variableName: string) => {
-    console.log('handleAddVariable called with:', variableName);
 
-    // Check if variable already exists
-    if (variables.includes(variableName)) {
-      console.log('Variable already exists:', variableName);
-      return;
-    }
 
-    // If parent provides onAddVariable, use it
-    if (onAddVariable) {
-      console.log('Using parent onAddVariable handler');
-      await onAddVariable(variableName);
-      return;
-    }
 
-    console.log('Using local handleAddVariable logic');
-    // Fallback to local handling if no parent handler
-    // If templateId is provided, the variable should already be saved to database by AddVariableComponent
-    // We just need to refresh the variables from the database to ensure consistency
-    if (templateId && templateId !== 'default-template') {
-      try {
-        setVariablesLoading(true);
-        const freshVariables = await getVariablesByTemplateId(templateId);
-        setTemplateVariables(freshVariables.map(variable => ({
-          ...variable,
-          type: variable.type.toLowerCase() as TemplateVariable['type'],
-        })));
-        setVariables(freshVariables.map(v => v.key));
-        setVariablesLoading(false);
-      } catch (error) {
-        console.error('Error refreshing variables after adding new variable:', error);
-        showToast('error', 'Failed to refresh variables');
-        setVariablesLoading(false);
-      }
-    } else {
-      // For templates without templateId, just update local state
-      const updatedVariables = [...variables, variableName];
-      setVariables(updatedVariables);
-    }
 
-    // Update parent component if needed
-    if (onVariablesChange) {
-      onVariablesChange(variables);
-    }
 
-    // Add to preview data
-    const updatedPreviewData = {
-      ...localPreviewData,
-      [variableName]: ''
-    };
 
-    setLocalPreviewData(updatedPreviewData);
-
-    // If templateId is provided, save preview data to database
-    if (templateId && templateId !== 'default-template') {
-      try {
-        await updatePreviewData(templateId, updatedPreviewData);
-      } catch (error) {
-        console.error('Error updating preview data:', error);
-        showToast('error', 'Failed to update preview data');
-      }
-    }
-  };
-
-  // Function to refresh variables from database
-  const refreshVariables = async () => {
-    if (templateId && templateId !== 'default-template') {
-      try {
-        setVariablesLoading(true);
-        const freshVariables = await getVariablesByTemplateId(templateId);
-        setTemplateVariables(freshVariables.map(variable => ({
-          ...variable,
-          type: variable.type.toLowerCase() as TemplateVariable['type'],
-        })));
-        setVariables(freshVariables.map(v => v.key));
-        setVariablesLoading(false);
-        console.log('Variables refreshed from database:', freshVariables.map(v => v.key));
-      } catch (error) {
-        console.error('Error refreshing variables:', error);
-        showToast('error', 'Failed to refresh variables');
-        setVariablesLoading(false);
-      }
-    }
-  };
-
-  // Show edit modal for a variable
-  const showEditModal = (variable: string) => {
-    setEditingVariable(variable);
-    setNewVariableName(variable);
-    setIsEditModalVisible(true);
-  };
-
-  // Handle variable rename in the database
-  const handleRenameVariable = async () => {
-    if (!newVariableName || newVariableName === editingVariable) {
-      setIsEditModalVisible(false);
-      return;
-    }
-
-    // Check if new name already exists
-    if (variables.includes(newVariableName)) {
-      showToast('error', `Variable ${newVariableName} already exists`);
-      return;
-    }
-
-    // Update the HTML content to replace all instances of the old variable with the new one
-    if (editor) {
-      const oldPattern = new RegExp(`{{\.${editingVariable}}}`, 'g');
-      const newReplacement = `{{.${newVariableName}}}`;
-
-      // Get current HTML and replace variable references
-      const currentHtml = editor.getHTML();
-      const updatedHtml = currentHtml.replace(oldPattern, newReplacement);
-
-      // Update editor content
-      editor.commands.setContent(updatedHtml);
-    }
-
-    // If we have a templateId, update the variable in the database
-    if (templateId && templateId !== 'default-template') {
-      try {
-        // Find the variable in templateVariables
-        const variableToUpdate = templateVariables.find(v => v.key === editingVariable);
-
-        if (variableToUpdate) {
-          await updateVariable(templateId, variableToUpdate.id, {
-            key: newVariableName,
-            name: newVariableName.charAt(0).toUpperCase() + newVariableName.slice(1).replace(/([A-Z])/g, ' $1').trim()
-          });
-
-          // Update local templateVariables state
-          setTemplateVariables(prev =>
-            prev.map(v => v.key === editingVariable
-              ? { ...v, key: newVariableName, name: newVariableName.charAt(0).toUpperCase() + newVariableName.slice(1).replace(/([A-Z])/g, ' $1').trim() }
-              : v
-            )
-          );
-        }
-      } catch (error) {
-        console.error('Error updating variable in database:', error);
-        showToast('error', 'Failed to update variable in database');
-        setIsEditModalVisible(false);
-        return;
-      }
-    }
-
-    // Update variables list
-    const updatedVariables = variables.map(v => v === editingVariable ? newVariableName : v);
-    setVariables(updatedVariables);
-
-    // Update parent component if needed
-    if (onVariablesChange) {
-      onVariablesChange(updatedVariables);
-    }
-
-    // Update preview data
-    const updatedPreviewData = { ...localPreviewData };
-    if (editingVariable in updatedPreviewData) {
-      updatedPreviewData[newVariableName] = updatedPreviewData[editingVariable];
-      delete updatedPreviewData[editingVariable];
-      setLocalPreviewData(updatedPreviewData);
-
-      // If templateId is provided, save preview data to database
-      if (templateId && templateId !== 'default-template') {
-        try {
-          await updatePreviewData(templateId, updatedPreviewData);
-        } catch (error) {
-          console.error('Error updating preview data:', error);
-          showToast('error', 'Failed to update preview data');
-        }
-      }
-    }
-
-    setIsEditModalVisible(false);
-    showToast('success', `Variable renamed from ${editingVariable} to ${newVariableName}`);
-  };
-  // Handle variable deletion
-  const handleDeleteVariable = async (variableName: string) => {
-    // If parent provides onDeleteVariable, use it
-    if (onDeleteVariable) {
-      await onDeleteVariable(variableName);
-      return;
-    }
-
-    // If we have a templateId, delete the variable from the database
-    if (templateId && templateId !== 'default-template') {
-      try {
-        // Find the variable in templateVariables
-        const variableToDelete = templateVariables.find(v => v.key === variableName);
-
-        if (variableToDelete) {
-          await deleteVariable(templateId, variableToDelete.id);
-
-          // Update local templateVariables state
-          setTemplateVariables(prev => prev.filter(v => v.key !== variableName));
-        }
-      } catch (error) {
-        console.error('Error deleting variable from database:', error);
-        showToast('error', 'Failed to delete variable from database');
-        return;
-      }
-    }
-
-    // Update variables list
-    const updatedVariables = variables.filter(v => v !== variableName);
-    setVariables(updatedVariables);
-
-    // Update parent component if needed
-    if (onVariablesChange) {
-      onVariablesChange(updatedVariables);
-    }
-
-    // Update preview data
-    const updatedPreviewData = { ...localPreviewData };
-    delete updatedPreviewData[variableName];
-    setLocalPreviewData(updatedPreviewData);
-
-    // If templateId is provided, save preview data to database
-    if (templateId && templateId !== 'default-template') {
-      try {
-        await updatePreviewData(templateId, updatedPreviewData);
-      } catch (error) {
-        console.error('Error updating preview data:', error);
-        showToast('error', 'Failed to update preview data');
-      }
-    }
-
-    showToast('success', `Variable ${variableName} deleted successfully`);
-  };
 
   // FIXED: Generate preview with variables replaced
   const getPreviewHTML = useCallback(() => {
@@ -744,15 +481,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     }
   }, [editor, templateId, isSaving, templateName, originalTemplateName]);
 
-  // Format a variable key to follow conventions
-  const formatVariableKey = (input: string) => {
-    return input
-      .trim()
-      .replace(/\s+/g, '')      // Remove spaces
-      .replace(/[^a-zA-Z0-9]/g, '') // Remove special characters
-      .replace(/^[0-9]/, '')     // Ensure doesn't start with a number
-      .replace(/^\w/, c => c.toLowerCase()); // Start with lowercase
-  };
+
 
   // Style rules for editor
   const editorClassNames = `
@@ -1102,17 +831,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                 <div className="mb-4">
                   <div className="flex justify-between items-center mb-2">
                     <span className="font-semibold">Email Variables</span>
-                    <AddVariableComponent
-                      existingVariables={variables}
-                      onAddVariable={handleAddVariable}
-                      onVariableAdded={refreshVariables}
-                      templateId={templateId}
-                      templateVariables={templateVariables}
-                      onVariableUpdated={refreshVariables}
-                      onVariableDeleted={refreshVariables}
-                    />
                   </div>
-                  {variablesLoading && <div className="text-center my-2"><svg className="animate-spin h-5 w-5 text-blue-500 mx-auto" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" /></svg></div>}
                   <div className="flex flex-wrap gap-2 max-h-[150px] overflow-auto border p-2 rounded-md">
                     {variables.map((variable) => (
                       <Button
@@ -1124,39 +843,12 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                         disabled={previewMode}
                       >
                         <span className="mr-1">{`{{.${variable}}}`}</span>
-                        <span
-                          className="ml-1 text-xs text-blue-700 hover:text-blue-900 cursor-pointer"
-                          onClick={e => {
-                            e.stopPropagation();
-                            showEditModal(variable);
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              showEditModal(variable);
-                            }
-                          }}
-                          aria-label="Edit variable name"
-                        >
-                          ✎
-                        </span>
                       </Button>
                     ))}
                   </div>
                 </div>
 
-                <div className="my-4 border-t" />
-                <VariableTabs
-                  availableVariables={variables}
-                  insertVariable={insertVariable}
-                  previewMode={previewMode}
-                  localPreviewData={localPreviewData}
-                  setLocalPreviewData={setLocalPreviewData}
-                  onVariableDeleted={refreshVariables}
-                />
+
               </Card>
             </div>
           </div>
@@ -1289,17 +981,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                         }
                       }}
                     />
-                    <div className="my-2 border-t" />
-                    <div className="flex-1 overflow-hidden">
-                      <VariableTabs
-                        availableVariables={variables}
-                        insertVariable={insertVariable}
-                        previewMode={previewMode}
-                        localPreviewData={localPreviewData}
-                        setLocalPreviewData={setLocalPreviewData}
-                        onVariableDeleted={refreshVariables}
-                      />
-                    </div>
+
                   </div>
                 </div>
               </div>
@@ -1322,31 +1004,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
               </div>
             </TabsContent>
           </Tabs>
-          {/* Edit Variable Dialog */}
-          <Dialog open={isEditModalVisible} onOpenChange={setIsEditModalVisible}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Edit Variable</DialogTitle>
-                <DialogDescription>Changing this will update all occurrences in the template</DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4">
-                <label className="block text-sm font-medium">Variable Name</label>
-                <Input
-                  value={newVariableName || ''}
-                  onChange={e => setNewVariableName(formatVariableKey(e.target.value))}
-                  placeholder="e.g. firstName, companyName"
-                />
-                <div className="bg-gray-50 p-2 rounded">
-                  <span className="text-xs text-gray-500">Current: <code className="bg-blue-50 text-blue-700 px-1">{`{{contact.${editingVariable}}}`}</code></span><br />
-                  <span className="text-xs text-gray-500">New: <code className="bg-blue-50 text-blue-700 px-1">{`{{contact.${newVariableName}}}`}</code></span>
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="secondary" onClick={() => setIsEditModalVisible(false)}>Cancel</Button>
-                <Button variant="default" onClick={handleRenameVariable}>Update</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+
         </div>
       </div>
 
