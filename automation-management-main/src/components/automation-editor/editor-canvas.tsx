@@ -285,8 +285,10 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
 
       try {
         const { action, defaultInputs } = JSON.parse(dragData);
+
+        // Calculate position based on drop location
         const position = {
-          x: event.clientX - reactFlowBounds.left - 100,
+          x: event.clientX - reactFlowBounds.left - 100, // Offset for node center
           y: event.clientY - reactFlowBounds.top - 25,
         };
 
@@ -304,49 +306,16 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
           },
         };
 
-        // Find the closest node above the drop position
-        const closestNode = nodes
-          .filter(n => n.position.y < position.y)
-          .sort((a, b) => {
-            const distA = Math.abs(a.position.y - position.y);
-            const distB = Math.abs(b.position.y - position.y);
-            return distA - distB;
-          })[0];
+        setNodes((prev) => [...prev, newNode]);
 
-        if (closestNode) {
-          // Get existing outgoing edges from the closest node
-          const existingOutgoingEdges = edges.filter(edge => edge.source === closestNode.id);
+        // 1. AUTO-CONNECT TO TRIGGER/SOURCE
+        const triggerNode = findTriggerNode();
+        if (triggerNode) {
+          // Check if trigger already has connections
+          const triggerHasConnections = edges.some(edge => edge.source === triggerNode.id);
 
-          // Create edge from closest node to new node
-          const newIncomingEdge = {
-            id: `edge-${closestNode.id}-${id}`,
-            source: closestNode.id,
-            target: id,
-            type: "default",
-            markerEnd: { type: MarkerType.ArrowClosed },
-          };
-
-          // Create edges from new node to previous targets
-          const reconnectedEdges = existingOutgoingEdges.map(edge => ({
-            id: `edge-${id}-${edge.target}`,
-            source: id,
-            target: edge.target,
-            type: "default",
-            markerEnd: { type: MarkerType.ArrowClosed },
-            ...(edge.data && { data: edge.data }),
-            ...(edge.style && { style: edge.style }),
-          }));
-
-          // Remove existing outgoing edges and add new edges
-          setEdges(prev => prev
-            .filter(edge => edge.source !== closestNode.id)
-            .concat(newIncomingEdge)
-            .concat(reconnectedEdges)
-          );
-        } else {
-          // If no closest node found, connect to trigger if available
-          const triggerNode = findTriggerNode();
-          if (triggerNode) {
+          if (!triggerHasConnections) {
+            // Connect directly to trigger if no connections exist
             const edge = {
               id: `edge-${triggerNode.id}-${id}`,
               source: triggerNode.id,
@@ -354,17 +323,32 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
               type: "default",
               markerEnd: { type: MarkerType.ArrowClosed },
             };
-            setEdges(prev => [...prev, edge]);
+            setEdges((prev) => [...prev, edge]);
+          } else {
+            // Auto-connect to the last node in the chain
+            const lastNode = [...nodes].reverse().find((n) =>
+              n.id !== "$source" && !n.data?.isTrigger && !n.data?.isBranch
+            );
+            if (lastNode) {
+              const edge = {
+                id: `edge-${lastNode.id}-${id}`,
+                source: lastNode.id,
+                target: id,
+                type: "default",
+                markerEnd: { type: MarkerType.ArrowClosed },
+              };
+              setEdges((prev) => [...prev, edge]);
+            }
           }
         }
 
-        setNodes(prev => [...prev, newNode]);
-
-        // Handle if/else node creation separately
+        // 2. CREATE VISUAL BRANCHES FOR IF/ELSE
         if (action.kind === "custom:if") {
           const { nodes: branchNodes, edges: branchEdges } = createIfElseBranches(id, position);
-          setNodes(prev => [...prev, ...branchNodes]);
-          setEdges(prev => [...prev, ...branchEdges]);
+
+          // Add branch nodes and edges
+          setNodes((prev) => [...prev, ...branchNodes]);
+          setEdges((prev) => [...prev, ...branchEdges]);
         }
 
       } catch (error) {
@@ -374,49 +358,45 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
     [nodes, edges, setNodes, setEdges, findTriggerNode, createIfElseBranches]
   );
 
-  // Sync React Flow state with context when nodes/edges change
+  // Sync React Flow state with context when nodes/edges change (only if different)
   useEffect(() => {
-    if (!isSyncingFromContext.current && !deepEqual(contextNodes, nodes)) {
+    if (!deepEqual(contextNodes, nodes)) {
       isSyncingToContext.current = true;
       setContextNodes(nodes);
       onChange?.(nodes, edges);
-      setTimeout(() => {
-        isSyncingToContext.current = false;
-      }, 0);
+      isSyncingToContext.current = false;
     }
-  }, [nodes, contextNodes, edges, setContextNodes, onChange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodes]);
 
   useEffect(() => {
-    if (!isSyncingFromContext.current && !deepEqual(contextEdges, edges)) {
+    if (!deepEqual(contextEdges, edges)) {
       isSyncingToContext.current = true;
       setContextEdges(edges);
       onChange?.(nodes, edges);
-      setTimeout(() => {
-        isSyncingToContext.current = false;
-      }, 0);
+      isSyncingToContext.current = false;
     }
-  }, [edges, contextEdges, nodes, setContextEdges, onChange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [edges]);
 
-  // Sync context changes back to React Flow
+  // Sync context changes back to React Flow (for external updates)
   useEffect(() => {
     if (!isSyncingToContext.current && !deepEqual(contextNodes, nodes) && contextNodes.length > 0) {
       isSyncingFromContext.current = true;
       setNodes(contextNodes);
-      setTimeout(() => {
-        isSyncingFromContext.current = false;
-      }, 0);
+      isSyncingFromContext.current = false;
     }
-  }, [contextNodes, nodes, setNodes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contextNodes]);
 
   useEffect(() => {
     if (!isSyncingToContext.current && !deepEqual(contextEdges, edges) && contextEdges.length > 0) {
       isSyncingFromContext.current = true;
       setEdges(contextEdges);
-      setTimeout(() => {
-        isSyncingFromContext.current = false;
-      }, 0);
+      isSyncingFromContext.current = false;
     }
-  }, [contextEdges, edges, setEdges]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contextEdges]);
 
   const createConditionalEdge = (connection: Connection, branchType: 'if' | 'else') => {
     const { source, target } = connection;
