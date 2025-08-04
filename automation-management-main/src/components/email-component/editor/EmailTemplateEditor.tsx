@@ -173,7 +173,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
   const [htmlOutput, setHtmlOutput] = useState<string>('')
   const [previewMode, setPreviewMode] = useState<boolean>(false)
   const [localPreviewData, setLocalPreviewData] = useState<PreviewData>(previewData)
-  const [variables, setVariables] = useState<string[]>(availableVariables)
+  const [variables, setVariables] = useState<string[]>([])
 
   const [tabValue, setTabValue] = useState('content');
 
