@@ -5,14 +5,19 @@ import {
     getAllUniversalVariables,
     addTemplateVariableUsage,
     removeTemplateVariableUsage,
-    getTemplateVariableUsage
+    getTemplateVariableUsage,
+    createUniversalVariable
 } from '@/services/universalVariableService';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, X, AlertCircle } from 'lucide-react';
+import { Plus, X, AlertCircle, Settings } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 
 interface UniversalVariableSelectorProps {
     templateId: string;
@@ -29,6 +34,15 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
     const [loading, setLoading] = useState(true);
     const [selectedStandard, setSelectedStandard] = useState<string>('');
     const [selectedCustom, setSelectedCustom] = useState<string>('');
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [createLoading, setCreateLoading] = useState(false);
+    const [newVariableForm, setNewVariableForm] = useState({
+        key: '',
+        name: '',
+        type: 'TEXT' as 'TEXT' | 'EMAIL' | 'NUMBER' | 'DATE' | 'BOOLEAN' | 'URL',
+        defaultValue: '',
+        description: ''
+    });
 
     useEffect(() => {
         loadData();
@@ -106,6 +120,55 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
         return customVariables.filter(v => !usedIds.includes(v.id));
     };
 
+    const handleCreateCustomVariable = async () => {
+        if (!newVariableForm.key || !newVariableForm.name) {
+            return;
+        }
+
+        try {
+            setCreateLoading(true);
+            
+            // Format the key to follow conventions
+            const formattedKey = newVariableForm.key
+                .trim()
+                .replace(/\s+/g, '')
+                .replace(/[^a-zA-Z0-9]/g, '')
+                .replace(/^[0-9]/, '')
+                .replace(/^\w/, c => c.toLowerCase());
+
+            const newVariable = await createUniversalVariable({
+                key: formattedKey,
+                name: newVariableForm.name,
+                type: newVariableForm.type,
+                defaultValue: newVariableForm.defaultValue || null,
+                description: newVariableForm.description || null,
+                category: 'custom',
+                isSystem: false
+            });
+
+            // Add to local state
+            setCustomVariables(prev => [...prev, newVariable]);
+            
+            // Reset form
+            setNewVariableForm({
+                key: '',
+                name: '',
+                type: 'TEXT',
+                defaultValue: '',
+                description: ''
+            });
+            
+            setIsCreateModalOpen(false);
+            
+            // Automatically add the new variable to the template
+            await handleAddVariable(newVariable.id, 'custom');
+        } catch (error) {
+            console.error('Error creating custom variable:', error);
+        } finally {
+            setCreateLoading(false);
+        }
+    };
+
     if (loading) {
         return (
             <Card>
@@ -133,7 +196,7 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                                 <SelectTrigger className="w-48">
                                     <SelectValue placeholder="Add standard variable" />
                                 </SelectTrigger>
-                                <SelectContent>
+                                <SelectContent className="bg-white border shadow-lg">
                                     {getAvailableStandardVariables().map((variable) => (
                                         <SelectItem key={variable.id} value={variable.id}>
                                             {variable.name}
@@ -170,12 +233,29 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                                 <SelectTrigger className="w-48">
                                     <SelectValue placeholder="Add custom variable" />
                                 </SelectTrigger>
-                                <SelectContent>
-                                    {getAvailableCustomVariables().map((variable) => (
-                                        <SelectItem key={variable.id} value={variable.id}>
-                                            {variable.name}
-                                        </SelectItem>
-                                    ))}
+                                <SelectContent className="bg-white border shadow-lg">
+                                    <SelectItem 
+                                        value="CREATE_NEW" 
+                                        onSelect={() => {
+                                            setSelectedCustom('');
+                                            setIsCreateModalOpen(true);
+                                        }}
+                                    >
+                                        <div className="flex items-center gap-2 text-blue-600">
+                                            <Plus className="h-4 w-4" />
+                                            Create New Variable
+                                        </div>
+                                    </SelectItem>
+                                    {getAvailableCustomVariables().length > 0 && (
+                                        <>
+                                            <div className="h-px bg-gray-200 my-1" />
+                                            {getAvailableCustomVariables().map((variable) => (
+                                                <SelectItem key={variable.id} value={variable.id}>
+                                                    {variable.name}
+                                                </SelectItem>
+                                            ))}
+                                        </>
+                                    )}
                                 </SelectContent>
                             </Select>
                         </div>
@@ -239,6 +319,107 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                     )}
                 </CardContent>
             </Card>
+
+            {/* Create New Variable Modal */}
+            <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
+                <DialogContent className="sm:max-w-[500px]">
+                    <DialogHeader>
+                        <DialogTitle>Create New Custom Variable</DialogTitle>
+                        <DialogDescription>
+                            Create a new custom variable that can be used across multiple email templates.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-4 py-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="variableKey">Variable Key</Label>
+                            <Input
+                                id="variableKey"
+                                placeholder="e.g. customerName, orderDate"
+                                value={newVariableForm.key}
+                                onChange={(e) => setNewVariableForm(prev => ({ ...prev, key: e.target.value }))}
+                            />
+                            <p className="text-xs text-gray-500">
+                                This will be converted to camelCase format automatically
+                            </p>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="variableName">Display Name</Label>
+                            <Input
+                                id="variableName"
+                                placeholder="e.g. Customer Name, Order Date"
+                                value={newVariableForm.name}
+                                onChange={(e) => setNewVariableForm(prev => ({ ...prev, name: e.target.value }))}
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="variableType">Variable Type</Label>
+                            <Select
+                                value={newVariableForm.type}
+                                onValueChange={(value) => setNewVariableForm(prev => ({ ...prev, type: value as any }))}
+                            >
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select variable type" />
+                                </SelectTrigger>
+                                <SelectContent className="bg-white border shadow-lg">
+                                    <SelectItem value="TEXT">Text</SelectItem>
+                                    <SelectItem value="EMAIL">Email</SelectItem>
+                                    <SelectItem value="NUMBER">Number</SelectItem>
+                                    <SelectItem value="DATE">Date</SelectItem>
+                                    <SelectItem value="BOOLEAN">Yes/No</SelectItem>
+                                    <SelectItem value="URL">URL</SelectItem>
+                                </SelectContent>
+                            </Select>
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="defaultValue">Default Value</Label>
+                            <Input
+                                id="defaultValue"
+                                placeholder="Default value when no data is provided"
+                                value={newVariableForm.defaultValue}
+                                onChange={(e) => setNewVariableForm(prev => ({ ...prev, defaultValue: e.target.value }))}
+                            />
+                        </div>
+
+                        <div className="space-y-2">
+                            <Label htmlFor="description">Description</Label>
+                            <Textarea
+                                id="description"
+                                placeholder="Optional description of what this variable is used for"
+                                value={newVariableForm.description}
+                                onChange={(e) => setNewVariableForm(prev => ({ ...prev, description: e.target.value }))}
+                                rows={2}
+                            />
+                        </div>
+
+                        <div className="bg-gray-50 p-3 rounded-md">
+                            <p className="text-sm text-gray-600 mb-2">
+                                This variable will be available in your templates using:
+                            </p>
+                            <code className="bg-blue-50 text-blue-700 px-2 py-1 rounded text-sm font-mono">
+                                {'{{contact.'}
+                                {newVariableForm.key || 'variableName'}
+                                {'}}'}
+                            </code>
+                        </div>
+                    </div>
+
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button 
+                            onClick={handleCreateCustomVariable} 
+                            disabled={createLoading || !newVariableForm.key || !newVariableForm.name}
+                        >
+                            {createLoading ? 'Creating...' : 'Create & Add'}
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
     );
 };
