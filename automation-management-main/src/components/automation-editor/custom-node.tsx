@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useContext } from "react";
-import { Handle, Position, NodeProps } from "reactflow";
+import { Handle, Position, NodeProps, MarkerType } from "reactflow";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ActionSelectionDialog from "./action-selection-dialog";
@@ -186,10 +186,85 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
     };
 
     const handleDeleteNode = () => {
-        setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
-        setEdges((prevEdges) =>
-            prevEdges.filter((edge) => edge.source !== id && edge.target !== id)
-        );
+        // Don't delete trigger nodes
+        if (id === "$source" || data?.isTrigger) return;
+
+        // Get incoming and outgoing edges before deletion
+        const incomingEdges = edges.filter((edge) => edge.target === id);
+        const outgoingEdges = edges.filter((edge) => edge.source === id);
+
+        // Get the current node to check its position
+        const currentNode = nodes.find(node => node.id === id);
+        
+        // Update nodes: remove the deleted node and adjust positions
+        setNodes((prevNodes) => {
+            let updatedNodes = prevNodes.filter((node) => node.id !== id);
+            
+            // If we're deleting an intermediate node, shift downstream nodes up to close the gap
+            if (incomingEdges.length > 0 && outgoingEdges.length > 0 && currentNode) {
+                const targetNodeIds = outgoingEdges.map(edge => edge.target);
+                const shiftAmount = -120; // Move up by 120px to close the gap
+                
+                // Find all nodes that need to be shifted up (targets and their downstream nodes)
+                const nodesToShift = new Set<string>();
+                
+                // Add direct target nodes
+                targetNodeIds.forEach(targetId => nodesToShift.add(targetId));
+                
+                // Recursively find all downstream nodes that need to be shifted
+                const findDownstreamNodes = (nodeId: string, visited: Set<string> = new Set()) => {
+                    if (visited.has(nodeId)) return;
+                    visited.add(nodeId);
+                    
+                    const downstreamEdges = edges.filter(edge => edge.source === nodeId);
+                    downstreamEdges.forEach(edge => {
+                        nodesToShift.add(edge.target);
+                        findDownstreamNodes(edge.target, visited);
+                    });
+                };
+                
+                targetNodeIds.forEach(targetId => findDownstreamNodes(targetId));
+                
+                // Shift all affected nodes up
+                updatedNodes = updatedNodes.map(node => {
+                    if (nodesToShift.has(node.id)) {
+                        return {
+                            ...node,
+                            position: {
+                                ...node.position,
+                                y: node.position.y + shiftAmount
+                            }
+                        };
+                    }
+                    return node;
+                });
+            }
+            
+            return updatedNodes;
+        });
+        
+        // Update edges with auto-relinking
+        setEdges((prevEdges) => {
+            // Remove all edges connected to the deleted node
+            let updatedEdges = prevEdges.filter((edge) => edge.source !== id && edge.target !== id);
+            
+            // Auto-relink: connect incoming edges to outgoing edges
+            if (incomingEdges.length > 0 && outgoingEdges.length > 0) {
+                const newBridges = incomingEdges.flatMap((inEdge) =>
+                    outgoingEdges.map((outEdge) => ({
+                        id: `auto-${inEdge.source}-${outEdge.target}-${Date.now()}`,
+                        source: inEdge.source,
+                        target: outEdge.target,
+                        type: "default" as const,
+                        markerEnd: { type: MarkerType.ArrowClosed },
+                    }))
+                );
+                updatedEdges = [...updatedEdges, ...newBridges];
+            }
+            
+            return updatedEdges;
+        });
+        
         setSelectedNodeId(null);
     };
 
