@@ -326,6 +326,29 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     setLocalPreviewData(previewData);
   }, [previewData]);
 
+  // Load variables for the template when templateId changes
+  useEffect(() => {
+    const loadTemplateVariables = async () => {
+      if (templateId && templateId !== 'default-template') {
+        try {
+          const { getTemplateVariableUsage } = await import('@/services/universalVariableService');
+          const variableUsage = await getTemplateVariableUsage(templateId);
+          const variableKeys = variableUsage.map(u => u.variable?.key || '').filter(Boolean);
+          setVariables(variableKeys);
+        } catch (error) {
+          console.error('Error loading template variables:', error);
+          // Fallback to availableVariables if loading fails
+          setVariables(availableVariables);
+        }
+      } else {
+        // For default template, use availableVariables
+        setVariables(availableVariables);
+      }
+    };
+
+    loadTemplateVariables();
+  }, [templateId, availableVariables]);
+
   // Insert variable at cursor position
   const insertVariable = useCallback((variableName: string) => {
     if (!editor) return;
@@ -347,6 +370,16 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       .run();
   }, [editor])
 
+  // Add function to handle variable changes from UniversalVariableSelector
+  const handleVariablesChange = useCallback((newVariables: string[]) => {
+    setVariables(newVariables);
+    if (onVariablesChange) {
+      onVariablesChange(newVariables);
+    }
+  }, [onVariablesChange]);
+
+
+
 
 
 
@@ -363,8 +396,8 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     // Replace all variables with their values
     if (localPreviewData && Object.keys(localPreviewData).length > 0) {
       Object.entries(localPreviewData).forEach(([key, value]) => {
-        // More robust regex pattern that properly escapes the dot
-        const regex = new RegExp(`{{\\s*\\.\\s*${key}\\s*}}`, 'g');
+        // Updated regex pattern to match {{contact.variableName}} format
+        const regex = new RegExp(`{{\\s*contact\\.\\s*${key}\\s*}}`, 'g');
         previewHTML = previewHTML.replace(regex, String(value || ''));
       });
     }
@@ -413,7 +446,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       let updatedHTML = bodyHTML;
 
       Object.entries(localPreviewData).forEach(([key, value]) => {
-        const regex = new RegExp(`{{\\s*\\.\\s*${key}\\s*}}`, 'g');
+        const regex = new RegExp(`{{\\s*contact\\.\\s*${key}\\s*}}`, 'g');
         updatedHTML = updatedHTML.replace(regex, String(value || ''));
       });
 
@@ -839,10 +872,10 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                         variant="ghost"
                         size="sm"
                         className="flex items-center bg-blue-50 text-blue-700 rounded hover:bg-blue-100 mb-1"
-                        onClick={() => insertVariable(variable)}
+                        onClick={() => insertVariableAndAddToUsage(variable)}
                         disabled={previewMode}
                       >
-                        <span className="mr-1">{`{{.${variable}}}`}</span>
+                        <span className="mr-1">{`{{contact.${variable}}}`}</span>
                       </Button>
                     ))}
                   </div>
@@ -900,6 +933,41 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
   const handleToastClose = () => {
     setToast(prev => ({ ...prev, open: false }));
   };
+
+  // Add function to insert variable and add to usage if not already added
+  const insertVariableAndAddToUsage = useCallback(async (variableName: string) => {
+    // Insert the variable into the editor
+    insertVariable(variableName);
+    
+    // Auto-save the template after inserting variable
+    setTimeout(async () => {
+      if (editor && templateId && templateId !== 'default-template') {
+        try {
+          const currentHtml = editor.getHTML();
+          const response = await fetch(`/api/templates/${templateId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              defaultContent: currentHtml,
+            }),
+          });
+          
+          if (response.ok) {
+            showToast('success', `Variable {{contact.${variableName}}} inserted and template saved`);
+          } else {
+            throw new Error('Failed to save template');
+          }
+        } catch (error) {
+          console.error('Error auto-saving template after variable insertion:', error);
+          showToast('error', 'Variable inserted but failed to save template');
+        }
+      } else {
+        showToast('success', `Variable {{contact.${variableName}}} inserted`);
+      }
+    }, 500); // Small delay to ensure editor content is updated
+  }, [editor, insertVariable, templateId, showToast]);
 
   return (
     <TooltipProvider>
@@ -974,12 +1042,8 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                   <div className="flex-1 flex flex-col">
                     <UniversalVariableSelector
                       templateId={templateId}
-                      onVariablesChange={(newVariables) => {
-                        setVariables(newVariables);
-                        if (onVariablesChange) {
-                          onVariablesChange(newVariables);
-                        }
-                      }}
+                      onVariablesChange={handleVariablesChange}
+                      onInsertVariable={insertVariableAndAddToUsage}
                     />
 
                   </div>
