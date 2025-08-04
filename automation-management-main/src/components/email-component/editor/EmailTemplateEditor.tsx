@@ -481,15 +481,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     }
   }, [editor, templateId, isSaving, templateName, originalTemplateName]);
 
-  // Format a variable key to follow conventions
-  const formatVariableKey = (input: string) => {
-    return input
-      .trim()
-      .replace(/\s+/g, '')      // Remove spaces
-      .replace(/[^a-zA-Z0-9]/g, '') // Remove special characters
-      .replace(/^[0-9]/, '')     // Ensure doesn't start with a number
-      .replace(/^\w/, c => c.toLowerCase()); // Start with lowercase
-  };
+
 
   // Style rules for editor
   const editorClassNames = `
@@ -851,25 +843,6 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                         disabled={previewMode}
                       >
                         <span className="mr-1">{`{{.${variable}}}`}</span>
-                        <span
-                          className="ml-1 text-xs text-blue-700 hover:text-blue-900 cursor-pointer"
-                          onClick={e => {
-                            e.stopPropagation();
-                            showEditModal(variable);
-                          }}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter' || e.key === ' ') {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              showEditModal(variable);
-                            }
-                          }}
-                          aria-label="Edit variable name"
-                        >
-                          ✎
-                        </span>
                       </Button>
                     ))}
                   </div>
@@ -1031,31 +1004,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
               </div>
             </TabsContent>
           </Tabs>
-          {/* Edit Variable Dialog */}
-          <Dialog open={isEditModalVisible} onOpenChange={setIsEditModalVisible}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Edit Variable</DialogTitle>
-                <DialogDescription>Changing this will update all occurrences in the template</DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4">
-                <label className="block text-sm font-medium">Variable Name</label>
-                <Input
-                  value={newVariableName || ''}
-                  onChange={e => setNewVariableName(formatVariableKey(e.target.value))}
-                  placeholder="e.g. firstName, companyName"
-                />
-                <div className="bg-gray-50 p-2 rounded">
-                  <span className="text-xs text-gray-500">Current: <code className="bg-blue-50 text-blue-700 px-1">{`{{contact.${editingVariable}}}`}</code></span><br />
-                  <span className="text-xs text-gray-500">New: <code className="bg-blue-50 text-blue-700 px-1">{`{{contact.${newVariableName}}}`}</code></span>
-                </div>
-              </div>
-              <DialogFooter>
-                <Button variant="secondary" onClick={() => setIsEditModalVisible(false)}>Cancel</Button>
-                <Button variant="default" onClick={handleRenameVariable}>Update</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+
         </div>
       </div>
 
