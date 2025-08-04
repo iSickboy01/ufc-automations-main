@@ -94,14 +94,20 @@ export function SaveButton({ workflowDraft }: { workflowDraft: any }) {
         .filter(Boolean);
 
       // Step 4: Save UI state for restoration (excluding placeholder branches)
+      const filteredNodes = graph.nodes.filter(node => !node.data?.isBranch);
+      const filteredEdges = graph.edges.filter(edge => {
+        const sourceNode = nodeMap[edge.source];
+        const targetNode = nodeMap[edge.target];
+        // Filter out edges connected to placeholder branches
+        return !sourceNode?.data?.isBranch && !targetNode?.data?.isBranch;
+      });
+      
+      console.log("💾 Saving UI state:", filteredNodes.length, "nodes,", filteredEdges.length, "edges");
+      console.log("💾 Node positions:", filteredNodes.map(n => ({ id: n.id, x: n.position.x, y: n.position.y })));
+      
       const workflowUIState = {
-        nodes: graph.nodes.filter(node => !node.data?.isBranch), // Filter out placeholder branches
-        edges: graph.edges.filter(edge => {
-          const sourceNode = nodeMap[edge.source];
-          const targetNode = nodeMap[edge.target];
-          // Filter out edges connected to placeholder branches
-          return !sourceNode?.data?.isBranch && !targetNode?.data?.isBranch;
-        }),
+        nodes: filteredNodes,
+        edges: filteredEdges,
         lastModified: new Date().toISOString(),
       };
 

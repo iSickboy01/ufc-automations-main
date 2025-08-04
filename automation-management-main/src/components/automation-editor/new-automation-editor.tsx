@@ -32,12 +32,15 @@ function convertToReactFlowFormat(workflowData: any): { nodes: Node[], edges: Ed
     }
 
     // If we have stored UI state, use that for complete fidelity
-    if (workflowData.ui_state) {
+    if (workflowData.ui_state && workflowData.ui_state.nodes && workflowData.ui_state.nodes.length > 0) {
+        console.log("🔄 Restoring from UI state:", workflowData.ui_state.nodes.length, "nodes");
         return {
             nodes: workflowData.ui_state.nodes || [],
             edges: workflowData.ui_state.edges || [],
         };
     }
+    
+    console.log("⚠️ No valid UI state found, reconstructing from workflow data");
 
     // Otherwise, reconstruct from workflow data
     const wf = workflowData.workflow || { actions: [], edges: [] };
@@ -62,17 +65,36 @@ function convertToReactFlowFormat(workflowData: any): { nodes: Node[], edges: Ed
         }
     };
 
-    // Convert actions to nodes
-    const actionNodes: Node[] = actions.map((action: any, index: number) => ({
-        id: action.id || `action-${index}-${Date.now()}`,
-        type: "custom",
-        position: { x: 250, y: (index + 1) * 120 },
-        data: {
-            label: action.name,
-            kind: action.kind,
-            inputs: action.inputs || {},
-        },
-    }));
+    // Convert actions to nodes with smart positioning for if/else branches
+    const actionNodes: Node[] = actions.map((action: any, index: number) => {
+        // Check if this action is connected to an if/else node
+        const incomingEdge = edges.find((edge: any) => edge.to === action.id);
+        let xPosition = 250; // Default x position
+        
+        if (incomingEdge && incomingEdge.conditional) {
+            // This action is part of an if/else branch
+            const parentAction = actions.find((a: any) => a.id === incomingEdge.from);
+            if (parentAction && parentAction.kind === "custom:if") {
+                // Position based on branch type
+                if (incomingEdge.conditional.type === "if") {
+                    xPosition = 100; // Left side for true branch
+                } else if (incomingEdge.conditional.type === "else") {
+                    xPosition = 400; // Right side for false branch
+                }
+            }
+        }
+        
+        return {
+            id: action.id || `action-${index}-${Date.now()}`,
+            type: "custom", 
+            position: { x: xPosition, y: (index + 1) * 120 },
+            data: {
+                label: action.name,
+                kind: action.kind,
+                inputs: action.inputs || {},
+            },
+        };
+    });
 
     // Convert edges with proper conditional styling
     const flowEdges: Edge[] = edges.map((edge: any, index: number) => {
