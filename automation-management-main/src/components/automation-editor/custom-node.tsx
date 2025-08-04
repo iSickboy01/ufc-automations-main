@@ -21,7 +21,7 @@ interface CustomNodeData {
 
 export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNodeData>) {
     const [showActionDialog, setShowActionDialog] = useState(false);
-    const { nodes, setNodes, setEdges, setSelectedNodeId } = useWorkflow();
+    const { nodes, edges, setNodes, setEdges, setSelectedNodeId } = useWorkflow();
 
     // Get actions from context
     const actions = useActions();
@@ -29,27 +29,28 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
     const handleAddAction = (selectedAction: EnhancedAction) => {
         // Create new node
         const newNodeId = nanoid();
-        const newNode = {
-            id: newNodeId,
-            type: "custom",
-            position: {
-                x: xPos || 0,
-                y: (yPos || 0) + 120, // Position below current node
-            },
-            data: {
-                label: selectedAction.name,
-                kind: selectedAction.kind,
-                inputs: {},
-                category: selectedAction.category,
-                icon: selectedAction.icon,
-            },
-        };
-
+        
         // Check if this is an if/else node - only if/else nodes should allow branching
         const isIfElseNode = data.kind === "custom:if";
         
         if (isIfElseNode) {
             // For if/else nodes, allow normal branching behavior
+            const newNode = {
+                id: newNodeId,
+                type: "custom",
+                position: {
+                    x: xPos || 0,
+                    y: (yPos || 0) + 120, // Position below current node
+                },
+                data: {
+                    label: selectedAction.name,
+                    kind: selectedAction.kind,
+                    inputs: {},
+                    category: selectedAction.category,
+                    icon: selectedAction.icon,
+                },
+            };
+
             const newEdge = {
                 id: `${id}-${newNodeId}`,
                 source: id,
@@ -63,7 +64,77 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
             setEdges((prevEdges) => [...prevEdges, newEdge]);
         } else {
             // For all other nodes, implement sequential insertion
-            setNodes((prevNodes) => [...prevNodes, newNode]);
+            // First, get the current edges to determine positioning
+            const existingOutgoingEdges = edges.filter(edge => edge.source === id);
+            
+            setNodes((prevNodes) => {
+                // Calculate position for the new node
+                const newNodeY = (yPos || 0) + 120;
+                
+                let updatedNodes = [...prevNodes];
+                
+                if (existingOutgoingEdges.length > 0) {
+                    // Get all target nodes that need to be shifted down
+                    const targetNodeIds = existingOutgoingEdges.map(edge => edge.target);
+                    
+                    // Calculate how much we need to shift downstream nodes
+                    const shiftAmount = 120; // Same spacing as our new node
+                    
+                    // Find all nodes that need to be shifted (targets and their downstream nodes)
+                    const nodesToShift = new Set<string>();
+                    
+                    // Add direct target nodes
+                    targetNodeIds.forEach(targetId => nodesToShift.add(targetId));
+                    
+                    // Recursively find all downstream nodes that need to be shifted
+                    const findDownstreamNodes = (nodeId: string, visited: Set<string> = new Set()) => {
+                        if (visited.has(nodeId)) return;
+                        visited.add(nodeId);
+                        
+                        const outgoingEdges = edges.filter(edge => edge.source === nodeId);
+                        outgoingEdges.forEach(edge => {
+                            nodesToShift.add(edge.target);
+                            findDownstreamNodes(edge.target, visited);
+                        });
+                    };
+                    
+                    targetNodeIds.forEach(targetId => findDownstreamNodes(targetId));
+                    
+                    // Shift all affected nodes down
+                    updatedNodes = updatedNodes.map(node => {
+                        if (nodesToShift.has(node.id)) {
+                            return {
+                                ...node,
+                                position: {
+                                    ...node.position,
+                                    y: node.position.y + shiftAmount
+                                }
+                            };
+                        }
+                        return node;
+                    });
+                }
+                
+                // Create the new node
+                const newNode = {
+                    id: newNodeId,
+                    type: "custom",
+                    position: {
+                        x: xPos || 0,
+                        y: newNodeY,
+                    },
+                    data: {
+                        label: selectedAction.name,
+                        kind: selectedAction.kind,
+                        inputs: {},
+                        category: selectedAction.category,
+                        icon: selectedAction.icon,
+                    },
+                };
+                
+                return [...updatedNodes, newNode];
+            });
+            
             setEdges((prevEdges) => {
                 // Find existing edges where the current node is the source
                 const existingOutgoingEdges = prevEdges.filter(edge => edge.source === id);
