@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useContext } from "react";
-import { Handle, Position, NodeProps } from "reactflow";
+import { Handle, Position, NodeProps, MarkerType } from "reactflow";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ActionSelectionDialog from "./action-selection-dialog";
@@ -27,6 +27,19 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
     const actions = useActions();
 
     const handleAddAction = (selectedAction: EnhancedAction) => {
+        // Check if current node is an if/else action
+        const isCurrentNodeIfElse = data.kind === "custom:if";
+
+        if (isCurrentNodeIfElse) {
+            // For if/else nodes, create branch nodes
+            handleAddBranchToIfElse(selectedAction);
+        } else {
+            // For regular nodes, create simple linear connection
+            handleAddLinearAction(selectedAction);
+        }
+    };
+
+    const handleAddLinearAction = (selectedAction: EnhancedAction) => {
         // Create new node
         const newNodeId = nanoid();
         const newNode = {
@@ -52,7 +65,6 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
             target: newNodeId,
             type: "default",
             data: {},
-
         };
 
         // Add new node and edge
@@ -61,6 +73,130 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
 
         // Select the new node to show its inspector
         setSelectedNodeId(newNodeId);
+    };
+
+    const handleAddBranchToIfElse = (selectedAction: EnhancedAction) => {
+        // Create branch nodes for if/else
+        const trueBranchId = `${id}-true-branch`;
+        const falseBranchId = `${id}-false-branch`;
+
+        // Check if branch nodes already exist
+        const existingTrueBranch = nodes.find(n => n.id === trueBranchId);
+        const existingFalseBranch = nodes.find(n => n.id === falseBranchId);
+
+        if (!existingTrueBranch) {
+            // Create True branch node
+            const trueBranchNode = {
+                id: trueBranchId,
+                type: "custom",
+                position: { x: (xPos || 0) - 150, y: (yPos || 0) + 150 },
+                data: {
+                    label: "True Branch",
+                    kind: "placeholder",
+                    inputs: {},
+                    isBranch: true,
+                    branchType: "true"
+                },
+            };
+
+            // Create True branch edge
+            const trueEdge = {
+                id: `edge-${id}-${trueBranchId}`,
+                source: id,
+                target: trueBranchId,
+                type: "default",
+                label: "True",
+                data: {
+                    conditional: {
+                        type: "if",
+                        ref: "!ref($.output.result)",
+                    },
+                },
+                markerEnd: { type: MarkerType.ArrowClosed },
+                style: {
+                    stroke: '#10b981',
+                    strokeWidth: 2,
+                },
+            };
+
+            setNodes((prevNodes) => [...prevNodes, trueBranchNode]);
+            setEdges((prevEdges) => [...prevEdges, trueEdge]);
+        }
+
+        if (!existingFalseBranch) {
+            // Create False branch node
+            const falseBranchNode = {
+                id: falseBranchId,
+                type: "custom",
+                position: { x: (xPos || 0) + 150, y: (yPos || 0) + 150 },
+                data: {
+                    label: "False Branch",
+                    kind: "placeholder",
+                    inputs: {},
+                    isBranch: true,
+                    branchType: "false"
+                },
+            };
+
+            // Create False branch edge
+            const falseEdge = {
+                id: `edge-${id}-${falseBranchId}`,
+                source: id,
+                target: falseBranchId,
+                type: "default",
+                label: "False",
+                data: {
+                    conditional: {
+                        type: "else",
+                        ref: "!ref($.output.result)",
+                    },
+                },
+                markerEnd: { type: MarkerType.ArrowClosed },
+                style: {
+                    stroke: '#ef4444',
+                    strokeWidth: 2,
+                },
+            };
+
+            setNodes((prevNodes) => [...prevNodes, falseBranchNode]);
+            setEdges((prevEdges) => [...prevEdges, falseEdge]);
+        }
+
+        // Now add the selected action to the appropriate branch
+        // For now, let's add it to the True branch
+        const targetBranchId = existingTrueBranch ? trueBranchId : `${id}-true-branch`;
+
+        const actionNodeId = nanoid();
+        const actionNode = {
+            id: actionNodeId,
+            type: "custom",
+            position: {
+                x: (xPos || 0) - 150,
+                y: (yPos || 0) + 300, // Position below the branch node
+            },
+            data: {
+                label: selectedAction.name,
+                kind: selectedAction.kind,
+                inputs: {},
+                category: selectedAction.category,
+                icon: selectedAction.icon,
+            },
+        };
+
+        // Create edge from branch to action
+        const actionEdge = {
+            id: `${targetBranchId}-${actionNodeId}`,
+            source: targetBranchId,
+            target: actionNodeId,
+            type: "default",
+            data: {},
+        };
+
+        setNodes((prevNodes) => [...prevNodes, actionNode]);
+        setEdges((prevEdges) => [...prevEdges, actionEdge]);
+
+        // Select the new action node
+        setSelectedNodeId(actionNodeId);
     };
 
     const handleNodeClick = () => {
