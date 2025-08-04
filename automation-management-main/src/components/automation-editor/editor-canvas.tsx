@@ -342,14 +342,8 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
           }
         }
 
-        // 2. CREATE VISUAL BRANCHES FOR IF/ELSE
-        if (action.kind === "custom:if") {
-          const { nodes: branchNodes, edges: branchEdges } = createIfElseBranches(id, position);
-
-          // Add branch nodes and edges
-          setNodes((prev) => [...prev, ...branchNodes]);
-          setEdges((prev) => [...prev, ...branchEdges]);
-        }
+        // No longer creating placeholder branches for if/else nodes
+        // Users will add actions directly to if/else nodes via the plus button
 
       } catch (error) {
         console.error("Failed to parse drag data:", error);
@@ -542,17 +536,9 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
       markerEnd: { type: MarkerType.ArrowClosed },
     }));
 
-    // Recreate branch nodes for if/else actions
+    // No longer creating placeholder branch nodes for if/else actions
     const allNodes = [...importedNodes];
     const allEdges = [...importedEdges];
-
-    importedNodes.forEach((node: { data: { kind: string; }; id: string; position: { x: number; y: number; }; }) => {
-      if (node.data.kind === "custom:if") {
-        const { nodes: branchNodes, edges: branchEdges } = createIfElseBranches(node.id, node.position);
-        allNodes.push(...branchNodes);
-        allEdges.push(...branchEdges);
-      }
-    });
 
     setNodes(allNodes);
     setEdges(allEdges);

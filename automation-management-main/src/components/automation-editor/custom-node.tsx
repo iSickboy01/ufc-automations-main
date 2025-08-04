@@ -1,6 +1,6 @@
 "use client";
 import React, { useState, useContext } from "react";
-import { Handle, Position, NodeProps } from "reactflow";
+import { Handle, Position, NodeProps, MarkerType } from "reactflow";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ActionSelectionDialog from "./action-selection-dialog";
@@ -21,7 +21,7 @@ interface CustomNodeData {
 
 export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNodeData>) {
     const [showActionDialog, setShowActionDialog] = useState(false);
-    const { nodes, setNodes, setEdges, setSelectedNodeId } = useWorkflow();
+    const { nodes, edges, setNodes, setEdges, setSelectedNodeId } = useWorkflow();
 
     // Get actions from context
     const actions = useActions();
@@ -29,35 +29,167 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
     const handleAddAction = (selectedAction: EnhancedAction) => {
         // Create new node
         const newNodeId = nanoid();
-        const newNode = {
-            id: newNodeId,
-            type: "custom",
-            position: {
-                x: xPos || 0,
-                y: (yPos || 0) + 120, // Position below current node
-            },
-            data: {
-                label: selectedAction.name,
-                kind: selectedAction.kind,
-                inputs: {},
-                category: selectedAction.category,
-                icon: selectedAction.icon,
-            },
-        };
 
-        // Create edge connecting current node to new node
-        const newEdge = {
-            id: `${id}-${newNodeId}`,
-            source: id,
-            target: newNodeId,
-            type: "default",
-            data: {},
+        // Check if this is an if/else node - only if/else nodes should allow branching
+        const isIfElseNode = data.kind === "custom:if";
 
-        };
+        if (isIfElseNode) {
+            // For if/else nodes, position actions on different branches to avoid overlap
+            const existingBranchConnections = edges.filter(edge => edge.source === id);
+            const leftBranchOffset = existingBranchConnections.length % 2 === 0 ? -150 : 150; // Alternate between left and right
 
-        // Add new node and edge
-        setNodes((prevNodes) => [...prevNodes, newNode]);
-        setEdges((prevEdges) => [...prevEdges, newEdge]);
+            const newNode = {
+                id: newNodeId,
+                type: "custom",
+                position: {
+                    x: (xPos || 0) + leftBranchOffset, // Offset to left or right
+                    y: (yPos || 0) + 150 + (Math.floor(existingBranchConnections.length / 2) * 120), // Stack vertically
+                },
+                data: {
+                    label: selectedAction.name,
+                    kind: selectedAction.kind,
+                    inputs: {},
+                    category: selectedAction.category,
+                    icon: selectedAction.icon,
+                },
+            };
+
+            const newEdge = {
+                id: `${id}-${newNodeId}`,
+                source: id,
+                target: newNodeId,
+                type: "default",
+                data: {
+                    conditional: {
+                        type: existingBranchConnections.length % 2 === 0 ? "if" : "else",
+                        ref: "!ref($.output.result)"
+                    }
+                },
+                label: existingBranchConnections.length % 2 === 0 ? "True" : "False",
+                markerEnd: { type: MarkerType.ArrowClosed },
+                style: {
+                    stroke: existingBranchConnections.length % 2 === 0 ? '#10b981' : '#ef4444',
+                    strokeWidth: 2,
+                },
+            };
+
+            // Add new node and edge
+            setNodes((prevNodes) => [...prevNodes, newNode]);
+            setEdges((prevEdges) => [...prevEdges, newEdge]);
+        } else {
+            // For all other nodes, implement sequential insertion
+            // First, get the current edges to determine positioning
+            const existingOutgoingEdges = edges.filter(edge => edge.source === id);
+
+            setNodes((prevNodes) => {
+                // Calculate position for the new node
+                const newNodeY = (yPos || 0) + 120;
+
+                let updatedNodes = [...prevNodes];
+
+                if (existingOutgoingEdges.length > 0) {
+                    // Get all target nodes that need to be shifted down
+                    const targetNodeIds = existingOutgoingEdges.map(edge => edge.target);
+
+                    // Calculate how much we need to shift downstream nodes
+                    const shiftAmount = 120; // Same spacing as our new node
+
+                    // Find all nodes that need to be shifted (targets and their downstream nodes)
+                    const nodesToShift = new Set<string>();
+
+                    // Add direct target nodes
+                    targetNodeIds.forEach(targetId => nodesToShift.add(targetId));
+
+                    // Recursively find all downstream nodes that need to be shifted
+                    const findDownstreamNodes = (nodeId: string, visited: Set<string> = new Set()) => {
+                        if (visited.has(nodeId)) return;
+                        visited.add(nodeId);
+
+                        const outgoingEdges = edges.filter(edge => edge.source === nodeId);
+                        outgoingEdges.forEach(edge => {
+                            nodesToShift.add(edge.target);
+                            findDownstreamNodes(edge.target, visited);
+                        });
+                    };
+
+                    targetNodeIds.forEach(targetId => findDownstreamNodes(targetId));
+
+                    // Shift all affected nodes down
+                    updatedNodes = updatedNodes.map(node => {
+                        if (nodesToShift.has(node.id)) {
+                            return {
+                                ...node,
+                                position: {
+                                    ...node.position,
+                                    y: node.position.y + shiftAmount
+                                }
+                            };
+                        }
+                        return node;
+                    });
+                }
+
+                // Create the new node
+                const newNode = {
+                    id: newNodeId,
+                    type: "custom",
+                    position: {
+                        x: xPos || 0,
+                        y: newNodeY,
+                    },
+                    data: {
+                        label: selectedAction.name,
+                        kind: selectedAction.kind,
+                        inputs: {},
+                        category: selectedAction.category,
+                        icon: selectedAction.icon,
+                    },
+                };
+
+                return [...updatedNodes, newNode];
+            });
+
+            setEdges((prevEdges) => {
+                // Find existing edges where the current node is the source
+                const existingOutgoingEdges = prevEdges.filter(edge => edge.source === id);
+
+                if (existingOutgoingEdges.length === 0) {
+                    // No existing connections, create a simple edge to the new node
+                    const newEdge = {
+                        id: `${id}-${newNodeId}`,
+                        source: id,
+                        target: newNodeId,
+                        type: "default",
+                        data: {},
+                    };
+                    return [...prevEdges, newEdge];
+                } else {
+                    // Insert the new node between current node and its existing targets
+                    // 1. Create edge from current node to new node
+                    const newEdgeToNewNode = {
+                        id: `${id}-${newNodeId}`,
+                        source: id,
+                        target: newNodeId,
+                        type: "default",
+                        data: {},
+                    };
+
+                    // 2. Update existing edges to come from the new node instead
+                    const updatedEdges = prevEdges.map(edge => {
+                        if (edge.source === id) {
+                            return {
+                                ...edge,
+                                id: `${newNodeId}-${edge.target}`,
+                                source: newNodeId,
+                            };
+                        }
+                        return edge;
+                    });
+
+                    return [...updatedEdges, newEdgeToNewNode];
+                }
+            });
+        }
 
         // Select the new node to show its inspector
         setSelectedNodeId(newNodeId);
@@ -68,10 +200,85 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
     };
 
     const handleDeleteNode = () => {
-        setNodes((prevNodes) => prevNodes.filter((node) => node.id !== id));
-        setEdges((prevEdges) =>
-            prevEdges.filter((edge) => edge.source !== id && edge.target !== id)
-        );
+        // Don't delete trigger nodes
+        if (id === "$source" || data?.isTrigger) return;
+
+        // Get incoming and outgoing edges before deletion
+        const incomingEdges = edges.filter((edge) => edge.target === id);
+        const outgoingEdges = edges.filter((edge) => edge.source === id);
+
+        // Get the current node to check its position
+        const currentNode = nodes.find(node => node.id === id);
+
+        // Update nodes: remove the deleted node and adjust positions
+        setNodes((prevNodes) => {
+            let updatedNodes = prevNodes.filter((node) => node.id !== id);
+
+            // If we're deleting an intermediate node, shift downstream nodes up to close the gap
+            if (incomingEdges.length > 0 && outgoingEdges.length > 0 && currentNode) {
+                const targetNodeIds = outgoingEdges.map(edge => edge.target);
+                const shiftAmount = -120; // Move up by 120px to close the gap
+
+                // Find all nodes that need to be shifted up (targets and their downstream nodes)
+                const nodesToShift = new Set<string>();
+
+                // Add direct target nodes
+                targetNodeIds.forEach(targetId => nodesToShift.add(targetId));
+
+                // Recursively find all downstream nodes that need to be shifted
+                const findDownstreamNodes = (nodeId: string, visited: Set<string> = new Set()) => {
+                    if (visited.has(nodeId)) return;
+                    visited.add(nodeId);
+
+                    const downstreamEdges = edges.filter(edge => edge.source === nodeId);
+                    downstreamEdges.forEach(edge => {
+                        nodesToShift.add(edge.target);
+                        findDownstreamNodes(edge.target, visited);
+                    });
+                };
+
+                targetNodeIds.forEach(targetId => findDownstreamNodes(targetId));
+
+                // Shift all affected nodes up
+                updatedNodes = updatedNodes.map(node => {
+                    if (nodesToShift.has(node.id)) {
+                        return {
+                            ...node,
+                            position: {
+                                ...node.position,
+                                y: node.position.y + shiftAmount
+                            }
+                        };
+                    }
+                    return node;
+                });
+            }
+
+            return updatedNodes;
+        });
+
+        // Update edges with auto-relinking
+        setEdges((prevEdges) => {
+            // Remove all edges connected to the deleted node
+            let updatedEdges = prevEdges.filter((edge) => edge.source !== id && edge.target !== id);
+
+            // Auto-relink: connect incoming edges to outgoing edges
+            if (incomingEdges.length > 0 && outgoingEdges.length > 0) {
+                const newBridges = incomingEdges.flatMap((inEdge) =>
+                    outgoingEdges.map((outEdge) => ({
+                        id: `auto-${inEdge.source}-${outEdge.target}-${Date.now()}`,
+                        source: inEdge.source,
+                        target: outEdge.target,
+                        type: "default" as const,
+                        markerEnd: { type: MarkerType.ArrowClosed },
+                    }))
+                );
+                updatedEdges = [...updatedEdges, ...newBridges];
+            }
+
+            return updatedEdges;
+        });
+
         setSelectedNodeId(null);
     };
 

@@ -33,12 +33,15 @@ function convertToReactFlowFormat(workflowData: any): { nodes: Node[], edges: Ed
   }
 
   // If we have stored UI state, use that for complete fidelity
-  if (workflowData.ui_state) {
+  if (workflowData.ui_state && workflowData.ui_state.nodes && workflowData.ui_state.nodes.length > 0) {
+    console.log("🔄 Restoring from UI state:", workflowData.ui_state.nodes.length, "nodes");
     return {
       nodes: workflowData.ui_state.nodes || [],
       edges: workflowData.ui_state.edges || [],
     };
   }
+
+  console.log("⚠️ No valid UI state found, reconstructing from workflow data");
 
   // Otherwise, reconstruct from workflow data
   const wf = workflowData.workflow || { actions: [], edges: [] };
@@ -63,17 +66,36 @@ function convertToReactFlowFormat(workflowData: any): { nodes: Node[], edges: Ed
     }
   };
 
-  // Convert actions to nodes
-  const actionNodes: Node[] = actions.map((action: any, index: number) => ({
-    id: action.id || `action-${index}-${Date.now()}`,
-    type: "default",
-    position: { x: 250, y: (index + 1) * 120 },
-    data: {
-      label: action.name,
-      kind: action.kind,
-      inputs: action.inputs || {},
-    },
-  }));
+  // Convert actions to nodes with smart positioning for if/else branches
+  const actionNodes: Node[] = actions.map((action: any, index: number) => {
+    // Check if this action is connected to an if/else node
+    const incomingEdge = edges.find((edge: any) => edge.to === action.id);
+    let xPosition = 250; // Default x position
+
+    if (incomingEdge && incomingEdge.conditional) {
+      // This action is part of an if/else branch
+      const parentAction = actions.find((a: any) => a.id === incomingEdge.from);
+      if (parentAction && parentAction.kind === "custom:if") {
+        // Position based on branch type
+        if (incomingEdge.conditional.type === "if") {
+          xPosition = 100; // Left side for true branch
+        } else if (incomingEdge.conditional.type === "else") {
+          xPosition = 400; // Right side for false branch
+        }
+      }
+    }
+
+    return {
+      id: action.id || `action-${index}-${Date.now()}`,
+      type: "default",
+      position: { x: xPosition, y: (index + 1) * 120 },
+      data: {
+        label: action.name,
+        kind: action.kind,
+        inputs: action.inputs || {},
+      },
+    };
+  });
 
   // Convert edges with proper conditional styling
   const flowEdges: Edge[] = edges.map((edge: any, index: number) => {
@@ -113,102 +135,9 @@ function convertToReactFlowFormat(workflowData: any): { nodes: Node[], edges: Ed
     };
   });
 
-  // Handle if/else branching - create branch nodes for conditional actions
+  // No longer creating placeholder branch nodes for if/else actions
   const allNodes = [triggerNode, ...actionNodes];
   const allEdges = [...flowEdges];
-
-  actionNodes.forEach(node => {
-    if (node.data.kind === "custom:if") {
-      // Create branch nodes
-      const trueBranchId = `${node.id}-true-branch`;
-      const falseBranchId = `${node.id}-false-branch`;
-
-      const trueBranchNode: Node = {
-        id: trueBranchId,
-        type: "default",
-        position: { x: node.position.x - 150, y: node.position.y + 150 },
-        data: {
-          label: "True Branch",
-          kind: "placeholder",
-          inputs: {},
-          isBranch: true,
-          branchType: "true"
-        },
-        style: {
-          background: '#dcfce7',
-          border: '2px solid #10b981',
-          borderRadius: '8px',
-        }
-      };
-
-      const falseBranchNode: Node = {
-        id: falseBranchId,
-        type: "default", 
-        position: { x: node.position.x + 150, y: node.position.y + 150 },
-        data: {
-          label: "False Branch",
-          kind: "placeholder",
-          inputs: {},
-          isBranch: true,
-          branchType: "false"
-        },
-        style: {
-          background: '#fef2f2',
-          border: '2px solid #ef4444',
-          borderRadius: '8px',
-        }
-      };
-
-      allNodes.push(trueBranchNode, falseBranchNode);
-
-      // Create branch edges if they don't already exist
-      const hasExistingBranches = allEdges.some(edge => 
-        edge.source === node.id && (edge.target === trueBranchId || edge.target === falseBranchId)
-      );
-
-      if (!hasExistingBranches) {
-        const trueEdge: Edge = {
-          id: `edge-${node.id}-${trueBranchId}`,
-          source: node.id,
-          target: trueBranchId,
-          type: "default",
-          label: "True",
-          data: {
-            conditional: {
-              type: "if",
-              ref: "!ref($.output.result)",
-            },
-          },
-          markerEnd: { type: MarkerType.ArrowClosed },
-          style: {
-            stroke: '#10b981',
-            strokeWidth: 2,
-          },
-        };
-
-        const falseEdge: Edge = {
-          id: `edge-${node.id}-${falseBranchId}`,
-          source: node.id,
-          target: falseBranchId,
-          type: "default",
-          label: "False",
-          data: {
-            conditional: {
-              type: "else",
-              ref: "!ref($.result)",
-            },
-          },
-          markerEnd: { type: MarkerType.ArrowClosed },
-          style: {
-            stroke: '#ef4444',
-            strokeWidth: 2,
-          },
-        };
-
-        allEdges.push(trueEdge, falseEdge);
-      }
-    }
-  });
 
   return { nodes: allNodes, edges: allEdges };
 }
@@ -217,7 +146,7 @@ function convertToReactFlowFormat(workflowData: any): { nodes: Node[], edges: Ed
 function AutomationEditorInner({ workflow }: { workflow: Workflow }) {
   const router = useRouter();
   const { nodes, edges } = useWorkflow();
-  
+
 
   return (
     <div className="space-y-6">
