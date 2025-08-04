@@ -45,19 +45,66 @@ export default function CustomNode({ data, id, xPos, yPos }: NodeProps<CustomNod
             },
         };
 
-        // Create edge connecting current node to new node
-        const newEdge = {
-            id: `${id}-${newNodeId}`,
-            source: id,
-            target: newNodeId,
-            type: "default",
-            data: {},
+        // Check if this is an if/else node - only if/else nodes should allow branching
+        const isIfElseNode = data.kind === "custom:if";
+        
+        if (isIfElseNode) {
+            // For if/else nodes, allow normal branching behavior
+            const newEdge = {
+                id: `${id}-${newNodeId}`,
+                source: id,
+                target: newNodeId,
+                type: "default",
+                data: {},
+            };
 
-        };
-
-        // Add new node and edge
-        setNodes((prevNodes) => [...prevNodes, newNode]);
-        setEdges((prevEdges) => [...prevEdges, newEdge]);
+            // Add new node and edge
+            setNodes((prevNodes) => [...prevNodes, newNode]);
+            setEdges((prevEdges) => [...prevEdges, newEdge]);
+        } else {
+            // For all other nodes, implement sequential insertion
+            setNodes((prevNodes) => [...prevNodes, newNode]);
+            setEdges((prevEdges) => {
+                // Find existing edges where the current node is the source
+                const existingOutgoingEdges = prevEdges.filter(edge => edge.source === id);
+                
+                if (existingOutgoingEdges.length === 0) {
+                    // No existing connections, create a simple edge to the new node
+                    const newEdge = {
+                        id: `${id}-${newNodeId}`,
+                        source: id,
+                        target: newNodeId,
+                        type: "default",
+                        data: {},
+                    };
+                    return [...prevEdges, newEdge];
+                } else {
+                    // Insert the new node between current node and its existing targets
+                    // 1. Create edge from current node to new node
+                    const newEdgeToNewNode = {
+                        id: `${id}-${newNodeId}`,
+                        source: id,
+                        target: newNodeId,
+                        type: "default",
+                        data: {},
+                    };
+                    
+                    // 2. Update existing edges to come from the new node instead
+                    const updatedEdges = prevEdges.map(edge => {
+                        if (edge.source === id) {
+                            return {
+                                ...edge,
+                                id: `${newNodeId}-${edge.target}`,
+                                source: newNodeId,
+                            };
+                        }
+                        return edge;
+                    });
+                    
+                    return [...updatedEdges, newEdgeToNewNode];
+                }
+            });
+        }
 
         // Select the new node to show its inspector
         setSelectedNodeId(newNodeId);
