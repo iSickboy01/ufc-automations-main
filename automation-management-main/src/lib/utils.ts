@@ -24,8 +24,8 @@ export function generateId(): string {
 }
 
 /**
- * Replaces {{.variable}} placeholders in the HTML with values from the data object.
- * @param html The HTML string with {{.variable}} placeholders
+ * Replaces {{contact.variable}} placeholders in the HTML with values from the data object.
+ * @param html The HTML string with {{contact.variable}} placeholders
  * @param data The data object with variable values
  * @returns The HTML string with variables replaced
  */
@@ -38,7 +38,7 @@ export function replaceTemplateVariables(html: string, data: Record<string, any>
       lowerData[k.toLowerCase()] = data[k];
     }
   }
-  return html.replace(/{{\s*\.(\w+)\s*}}/gi, (_, key) => {
+  return html.replace(/{{\s*contact\.(\w+)\s*}}/gi, (_, key) => {
     const value = lowerData[key.toLowerCase()];
     return value != null ? String(value) : '';
   });

@@ -12,7 +12,6 @@ export async function GET(request: NextRequest, context: any) {
     .select(
       `
       *,
-      variables:template_variable(*),
       previewData:preview_data(*)
     `
     )
@@ -34,7 +33,7 @@ export async function GET(request: NextRequest, context: any) {
     userId: template.user_id,
     isSystem: template.is_system,
     foldererId: template.folderer_id,
-    variables: template.variables || [],
+    variables: [], // Variables are now managed through universal_variable system
     previewData: template.previewData || []
   };
 
@@ -82,7 +81,6 @@ export async function PUT(request: NextRequest, context: any) {
       .select(
         `
         *,
-        variables:template_variable(*),
         previewData:preview_data(*)
       `
       )
@@ -90,62 +88,22 @@ export async function PUT(request: NextRequest, context: any) {
 
     if (updateError) throw updateError;
 
-    // Replace variables if requested
-    if (replaceAllVariables && Array.isArray(variables)) {
-      // Delete existing variables
-      const { error: deleteError } = await supabase
-        .from("template_variable")
-        .delete()
-        .eq("email_template_id", templateId);
-
-      if (deleteError) throw deleteError;
-
-      // Insert new variables
-      const inserts = variables.map((v: any) => ({
-        key: v.key,
-        name: v.name,
-        type: v.type || "TEXT",
-        default_value: v.defaultValue ?? null,
-        description: v.description ?? null,
-        required: v.required ?? false,
-        email_template_id: templateId,
-      }));
-
-      const { error: insertError } = await supabase
-        .from("template_variable")
-        .insert(inserts);
-
-      if (insertError) throw insertError;
-    }
-
-    // Fetch updated template
-    const { data: refreshedTemplate, error: refetchError } = await supabase
-      .from("email_template")
-      .select(
-        `
-        *,
-        variables:template_variable(*),
-        previewData:preview_data(*)
-      `
-      )
-      .eq("id", templateId)
-      .single();
-
-    if (refetchError) throw refetchError;
+    // Variables are now managed through the universal_variable system
+    // No need to handle template-specific variables
 
     // Transform snake_case to camelCase for frontend compatibility
     const transformedTemplate = {
-      id: refreshedTemplate.id,
-      name: refreshedTemplate.name,
-      description: refreshedTemplate.description,
-      defaultContent: refreshedTemplate.default_content, // Transform snake_case to camelCase
-      createdAt: refreshedTemplate.created_at,
-      updatedAt: refreshedTemplate.updated_at,
-      userId: refreshedTemplate.user_id,
-      isSystem: refreshedTemplate.is_system,
-      foldererId: refreshedTemplate.folderer_id,
-      variables: refreshedTemplate.variables || [],
-      previewData: refreshedTemplate.previewData || []
+      id: updatedTemplate.id,
+      name: updatedTemplate.name,
+      description: updatedTemplate.description,
+      defaultContent: updatedTemplate.default_content, // Transform snake_case to camelCase
+      createdAt: updatedTemplate.created_at,
+      updatedAt: updatedTemplate.updated_at,
+      userId: updatedTemplate.user_id,
+      isSystem: updatedTemplate.is_system,
+      foldererId: updatedTemplate.folderer_id,
+      variables: [], // Variables are now managed through universal_variable system
+      previewData: updatedTemplate.previewData || []
     };
 
     return NextResponse.json(transformedTemplate);

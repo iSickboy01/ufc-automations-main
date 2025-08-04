@@ -19,7 +19,6 @@ export async function GET(request: NextRequest) {
   const { data: templates, error } = await supabase.from("email_template")
     .select(`
       *,
-      variables:template_variable(*),
       previewData:preview_data(*)
     `);
 
@@ -42,7 +41,7 @@ export async function GET(request: NextRequest) {
     userId: template.user_id,
     isSystem: template.is_system,
     foldererId: template.folderer_id,
-    variables: template.variables || [],
+    variables: [], // Variables are now managed through universal_variable system
     previewData: template.previewData || []
   }));
 
@@ -98,24 +97,8 @@ export async function POST(request: NextRequest) {
 
     const templateId = newTemplate.id;
 
-    // Step 2: Create variables
-    if (variables && variables.length > 0) {
-      const variableInserts = variables.map((v: VariableInput) => ({
-        key: v.key,
-        name: v.name,
-        type: v.type,
-        default_value: v.defaultValue ?? null, // Fixed: snake_case
-        description: v.description ?? null,
-        required: v.required ?? false,
-        email_template_id: templateId,
-      }));
-
-      const { error: varError } = await supabase
-        .from("template_variable")
-        .insert(variableInserts);
-
-      if (varError) throw varError;
-    }
+    // Variables are now managed through the universal_variable system
+    // No need to create template-specific variables
 
     // Step 3: Create preview data
     if (previewData) {
@@ -138,7 +121,6 @@ export async function POST(request: NextRequest) {
       .select(
         `
         *,
-        variables:template_variable(*),
         previewData:preview_data(*)
       `
       )
@@ -158,7 +140,7 @@ export async function POST(request: NextRequest) {
       userId: fullTemplate.user_id,
       isSystem: fullTemplate.is_system,
       foldererId: fullTemplate.folderer_id,
-      variables: fullTemplate.variables || [],
+      variables: [], // Variables are now managed through universal_variable system
       previewData: fullTemplate.previewData || []
     };
 

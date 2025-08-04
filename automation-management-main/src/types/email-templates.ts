@@ -21,7 +21,26 @@ export interface BaseVariable {
 	description?: string | null;
 }
 
-// 3. Main template variable used in DB
+// 3. Universal variable used in DB
+export interface UniversalVariable extends BaseVariable {
+	id: string;
+	category: 'standard' | 'custom';
+	isSystem: boolean;
+	createdAt?: Date;
+	updatedAt?: Date;
+}
+
+// 4. Template variable usage (links templates to universal variables)
+export interface TemplateVariableUsage {
+	id: string;
+	emailTemplateId: string;
+	universalVariableId: string;
+	required: boolean;
+	createdAt?: Date;
+	variable?: UniversalVariable; // For joined queries
+}
+
+// 5. Legacy template variable (for backward compatibility during migration)
 export interface TemplateVariable extends BaseVariable {
 	id: string;
 	required: boolean;
@@ -60,12 +79,12 @@ export const defaultTemplates: EmailTemplate[] = [
 		name: 'Welcome Email',
 		variables: ['firstName', 'lastName', 'companyName', 'loginLink'] as Array<keyof typeof defaultPreviewData>,
 		defaultContent: `
-		<h2>Welcome to {{.companyName}}!</h2>
-		<p>Hello {{.firstName}},</p>
+		<h2>Welcome to {{contact.companyName}}!</h2>
+		<p>Hello {{contact.firstName}},</p>
 		<p>Thank you for joining us. We're excited to have you on board!</p>
-		<p>You can log in to your account using <a href="{{.loginLink}}">this link</a>.</p>
+		<p>You can log in to your account using <a href="{{contact.loginLink}}">this link</a>.</p>
 		<p>If you have any questions, please don't hesitate to reach out to our support team.</p>
-		<p>Best regards,<br>The {{.companyName}} Team</p>
+		<p>Best regards,<br>The {{contact.companyName}} Team</p>
 	  `
 	},
 	{
@@ -74,11 +93,11 @@ export const defaultTemplates: EmailTemplate[] = [
 		variables: ['firstName', 'orderNumber', 'orderDate', 'totalAmount', 'deliveryAddress'] as Array<keyof typeof defaultPreviewData>,
 		defaultContent: `
 		<h2>Order Confirmation</h2>
-		<p>Dear {{.firstName}},</p>
+		<p>Dear {{contact.firstName}},</p>
 		<p>Thank you for your order! We're processing it now.</p>
-		<p><strong>Order #{{.orderNumber}}</strong> placed on {{.orderDate}}</p>
+		<p><strong>Order #{{contact.orderNumber}}</strong> placed on {{contact.orderDate}}</p>
 		<p>Your items will be shipped to:</p>
-		<p>{{.deliveryAddress}}</p>
+		<p>{{contact.deliveryAddress}}</p>
 		<p>We'll send you another email when your package ships.</p>
 		<p>Thank you for shopping with us!</p>
 	  `

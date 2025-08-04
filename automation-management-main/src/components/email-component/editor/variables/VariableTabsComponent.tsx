@@ -1,7 +1,8 @@
 // src/components/VariableTabsComponent.tsx
 import React, { useState, useEffect, useMemo } from 'react';
 import { Edit, Trash2, Loader2 } from 'lucide-react';
-import { updatePreviewData, deleteVariable, updateVariable, getVariablesByTemplateId } from '@/services/emailTemplateService';
+import { updatePreviewData } from '@/services/emailTemplateService';
+import { getTemplateVariableUsage, removeTemplateVariableUsage } from '@/services/universalVariableService';
 
 // Radix UI and shadcn/ui imports
 import { Button } from '@/components/ui/button';
@@ -80,18 +81,18 @@ const VariableTabs: React.FC<VariableTabsProps> = ({
       // Set loading state for this specific variable
       setDeleteLoading(prev => ({ ...prev, [variable]: true }));
 
-      // Get variables from database to find the variable ID
-      const variables = await getVariablesByTemplateId(templateId);
-      const variableToDelete = variables.find((v: { key: string; id: string }) => v.key === variable);
+      // Get variable usage from database to find the usage ID
+      const variableUsage = await getTemplateVariableUsage(templateId);
+      const usageToDelete = variableUsage.find((u: any) => u.variable?.key === variable);
 
-      if (!variableToDelete) {
+      if (!usageToDelete) {
         showToast('error', `Variable ${variable} not found`);
         setDeleteLoading(prev => ({ ...prev, [variable]: false }));
         return;
       }
 
-      // Delete from database
-      await deleteVariable(templateId, variableToDelete.id);
+      // Remove usage from database
+      await removeTemplateVariableUsage(templateId, usageToDelete.id);
 
       // Update local state via the callback
       if (onDeleteVariable) {
@@ -111,10 +112,10 @@ const VariableTabs: React.FC<VariableTabsProps> = ({
         onVariableDeleted();
       }
 
-      showToast('success', `Variable {{.${variable}}} deleted successfully`);
+      showToast('success', `Variable {{contact.${variable}}} removed successfully`);
     } catch (error) {
-      console.error('Error deleting variable:', error);
-      showToast('error', 'Failed to delete variable');
+      console.error('Error removing variable:', error);
+      showToast('error', 'Failed to remove variable');
     } finally {
       setDeleteLoading(prev => ({ ...prev, [variable]: false }));
     }
@@ -156,7 +157,7 @@ const VariableTabs: React.FC<VariableTabsProps> = ({
                     className="text-left flex-grow justify-start bg-transparent hover:bg-gray-100"
                   >
                     <span className="bg-blue-100 text-blue-700 px-2 py-1 rounded text-xs font-mono">
-                      {`{{.${variable}}}`}
+                      {`{{contact.${variable}}}`}
                     </span>
                   </Button>
 

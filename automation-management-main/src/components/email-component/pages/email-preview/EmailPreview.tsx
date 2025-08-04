@@ -69,7 +69,7 @@ const EmailPreview: React.FC<EmailPreviewProps> = ({
       let processedHtml = html;
       
       Object.entries(previewData).forEach(([key, value]) => {
-        const regex = new RegExp(`{{\.${key}}}`, 'g');
+        const regex = new RegExp(`{{contact\.${key}}}`, 'g');
         processedHtml = processedHtml.replace(regex, String(value || ''));
       });
       
