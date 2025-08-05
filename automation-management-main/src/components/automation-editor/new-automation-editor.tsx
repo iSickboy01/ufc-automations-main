@@ -28,19 +28,56 @@ interface NewAutomationEditorProps {
 // Convert workflow data to React Flow format with complete fidelity
 function convertToReactFlowFormat(workflowData: any): { nodes: Node[], edges: Edge[] } {
     if (!workflowData) {
+        console.log("❌ No workflow data provided");
         return { nodes: [], edges: [] };
     }
 
+    console.log("🔄 Converting workflow data:", {
+        hasWorkflow: !!workflowData.workflow,
+        hasUIState: !!workflowData.ui_state,
+        uiStateNodes: workflowData.ui_state?.nodes?.length || 0,
+        uiStateEdges: workflowData.ui_state?.edges?.length || 0,
+    });
+
     // If we have stored UI state, use that for complete fidelity
-    if (workflowData.ui_state && workflowData.ui_state.nodes && workflowData.ui_state.nodes.length > 0) {
-        console.log("🔄 Restoring from UI state:", workflowData.ui_state.nodes.length, "nodes");
+    if (workflowData.ui_state && 
+        workflowData.ui_state.nodes && 
+        Array.isArray(workflowData.ui_state.nodes) && 
+        workflowData.ui_state.nodes.length > 0) {
+        
+        console.log("✅ Restoring from UI state:", workflowData.ui_state.nodes.length, "nodes");
+        console.log("📍 Restored node positions:", workflowData.ui_state.nodes.map((n: any) => ({ 
+            id: n.id, 
+            label: n.data?.label,
+            x: n.position?.x, 
+            y: n.position?.y 
+        })));
+        
+        // Validate and clean up the UI state nodes
+        const validNodes = workflowData.ui_state.nodes.filter((node: any) => 
+            node && node.id && node.position && typeof node.position.x === 'number' && typeof node.position.y === 'number'
+        );
+        
+        const validEdges = (workflowData.ui_state.edges || []).filter((edge: any) => 
+            edge && edge.source && edge.target
+        );
+        
+        if (validNodes.length !== workflowData.ui_state.nodes.length) {
+            console.warn("⚠️ Some nodes were invalid and filtered out:", 
+                workflowData.ui_state.nodes.length - validNodes.length, "removed");
+        }
+        
         return {
-            nodes: workflowData.ui_state.nodes || [],
-            edges: workflowData.ui_state.edges || [],
+            nodes: validNodes,
+            edges: validEdges,
         };
     }
 
     console.log("⚠️ No valid UI state found, reconstructing from workflow data");
+    console.log("🔧 Workflow structure:", {
+        actionsCount: workflowData.workflow?.actions?.length || 0,
+        edgesCount: workflowData.workflow?.edges?.length || 0,
+    });
 
     // Otherwise, reconstruct from workflow data
     const wf = workflowData.workflow || { actions: [], edges: [] };
@@ -70,6 +107,7 @@ function convertToReactFlowFormat(workflowData: any): { nodes: Node[], edges: Ed
         // Check if this action is connected to an if/else node
         const incomingEdge = edges.find((edge: any) => edge.to === action.id);
         let xPosition = 250; // Default x position
+        let yPosition = (index + 1) * 120; // Default Y position based on index
 
         if (incomingEdge && incomingEdge.conditional) {
             // This action is part of an if/else branch
@@ -81,13 +119,22 @@ function convertToReactFlowFormat(workflowData: any): { nodes: Node[], edges: Ed
                 } else if (incomingEdge.conditional.type === "else") {
                     xPosition = 400; // Right side for false branch
                 }
+                
+                // For branched actions, try to position them better vertically
+                // Find the parent action's index to position relative to it
+                const parentIndex = actions.findIndex((a: any) => a.id === incomingEdge.from);
+                if (parentIndex !== -1) {
+                    yPosition = (parentIndex + 1) * 120 + 120; // Position after parent
+                }
             }
         }
+
+        console.log(`🔧 Reconstructing action "${action.name}" at position (${xPosition}, ${yPosition})`);
 
         return {
             id: action.id || `action-${index}-${Date.now()}`,
             type: "custom",
-            position: { x: xPosition, y: (index + 1) * 120 },
+            position: { x: xPosition, y: yPosition },
             data: {
                 label: action.name,
                 kind: action.kind,

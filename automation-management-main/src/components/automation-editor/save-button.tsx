@@ -103,13 +103,56 @@ export function SaveButton({ workflowDraft }: { workflowDraft: any }) {
       });
 
       console.log("💾 Saving UI state:", filteredNodes.length, "nodes,", filteredEdges.length, "edges");
-      console.log("💾 Node positions:", filteredNodes.map(n => ({ id: n.id, x: n.position.x, y: n.position.y })));
+      console.log("💾 Node positions before save:", filteredNodes.map(n => ({ 
+        id: n.id, 
+        label: n.data?.label,
+        x: n.position.x, 
+        y: n.position.y 
+      })));
+
+      // Ensure we have complete node data for restoration
+      const completeNodes = filteredNodes.map(node => ({
+        ...node,
+        // Ensure position is always saved
+        position: { 
+          x: node.position?.x || 0, 
+          y: node.position?.y || 0 
+        },
+        // Ensure data is complete
+        data: {
+          ...node.data,
+          // Make sure essential properties are preserved
+          label: node.data?.label || 'Unknown Action',
+          kind: node.data?.kind || 'unknown',
+          inputs: node.data?.inputs || {},
+        }
+      }));
+
+      // Ensure we have complete edge data for restoration
+      const completeEdges = filteredEdges.map(edge => ({
+        ...edge,
+        // Preserve all edge properties
+        source: edge.source,
+        target: edge.target,
+        type: edge.type || 'default',
+        data: edge.data || {},
+        label: edge.label,
+        style: edge.style,
+        markerEnd: edge.markerEnd,
+      }));
 
       const workflowUIState = {
-        nodes: filteredNodes,
-        edges: filteredEdges,
+        nodes: completeNodes,
+        edges: completeEdges,
         lastModified: new Date().toISOString(),
+        version: "1.0", // Add version for future compatibility
       };
+
+      console.log("💾 Complete UI state being saved:", {
+        nodeCount: completeNodes.length,
+        edgeCount: completeEdges.length,
+        nodePositions: completeNodes.map(n => ({ id: n.id, x: n.position.x, y: n.position.y }))
+      });
 
       const updatedWorkflow = {
         ...workflowDraft,

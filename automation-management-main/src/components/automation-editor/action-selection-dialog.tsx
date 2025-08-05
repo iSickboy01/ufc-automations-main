@@ -89,7 +89,7 @@ export default function ActionSelectionDialog({
 
     return (
         <Dialog open={isOpen} onOpenChange={onClose}>
-            <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
+            <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col z-[100] bg-white">
                 <DialogHeader className="flex-shrink-0">
                     <DialogTitle className="text-xl font-semibold">Add Action</DialogTitle>
                 </DialogHeader>
