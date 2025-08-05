@@ -34,10 +34,9 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
     const [customVariables, setCustomVariables] = useState<UniversalVariable[]>([]);
     const [templateUsage, setTemplateUsage] = useState<TemplateVariableUsage[]>([]);
     const [loading, setLoading] = useState(true);
-    const [selectedStandard, setSelectedStandard] = useState<string>('');
-    const [selectedCustom, setSelectedCustom] = useState<string>('');
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [createLoading, setCreateLoading] = useState(false);
+    const [insertingVariables, setInsertingVariables] = useState<Set<string>>(new Set());
     const [newVariableForm, setNewVariableForm] = useState({
         key: '',
         name: '',
@@ -75,26 +74,54 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
         }
     };
 
-    const handleAddVariable = async (variableId: string, category: 'standard' | 'custom') => {
+    // Handle direct variable insertion from dropdown
+    const handleVariableSelect = async (variableId: string, category: 'standard' | 'custom') => {
+        if (variableId === 'CREATE_NEW') {
+            setIsCreateModalOpen(true);
+            return;
+        }
+
         try {
-            const newUsage = await addTemplateVariableUsage(templateId, variableId);
-            setTemplateUsage(prev => [...prev, newUsage]);
+            // Prevent multiple rapid insertions
+            if (insertingVariables.has(variableId)) {
+                return;
+            }
+            
+            setInsertingVariables(prev => new Set(prev).add(variableId));
 
-            // Clear selection
-            if (category === 'standard') {
-                setSelectedStandard('');
-            } else {
-                setSelectedCustom('');
+            // Check if variable is already in template usage
+            const existingUsage = templateUsage.find(u => u.universalVariableId === variableId);
+            
+            if (!existingUsage) {
+                // Add to template usage first
+                const newUsage = await addTemplateVariableUsage(templateId, variableId);
+                setTemplateUsage(prev => [...prev, newUsage]);
+
+                // Notify parent with updated variables
+                if (onVariablesChange) {
+                    const updatedUsage = [...templateUsage, newUsage];
+                    const variableKeys = updatedUsage.map(u => u.variable?.key || '').filter(Boolean);
+                    onVariablesChange(variableKeys);
+                }
             }
 
-            // Notify parent with updated variables
-            if (onVariablesChange) {
-                const updatedUsage = [...templateUsage, newUsage];
-                const variableKeys = updatedUsage.map(u => u.variable?.key || '').filter(Boolean);
-                onVariablesChange(variableKeys);
+            // Insert variable into editor
+            const variable = [...standardVariables, ...customVariables].find(v => v.id === variableId);
+            if (variable && onInsertVariable) {
+                onInsertVariable(variable.key);
             }
+
         } catch (error) {
-            console.error('Error adding variable:', error);
+            console.error('Error handling variable selection:', error);
+        } finally {
+            // Remove from inserting set after a delay
+            setTimeout(() => {
+                setInsertingVariables(prev => {
+                    const newSet = new Set(prev);
+                    newSet.delete(variableId);
+                    return newSet;
+                });
+            }, 1000); // 1 second cooldown
         }
     };
 
@@ -150,10 +177,26 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                 isSystem: false
             });
 
-            // Add to local state
+            // Add to local custom variables list
             setCustomVariables(prev => [...prev, newVariable]);
 
-            // Reset form
+            // Automatically add to template usage and insert
+            const newUsage = await addTemplateVariableUsage(templateId, newVariable.id);
+            setTemplateUsage(prev => [...prev, newUsage]);
+
+            // Notify parent with updated variables
+            if (onVariablesChange) {
+                const updatedUsage = [...templateUsage, newUsage];
+                const variableKeys = updatedUsage.map(u => u.variable?.key || '').filter(Boolean);
+                onVariablesChange(variableKeys);
+            }
+
+            // Insert the new variable into editor
+            if (onInsertVariable) {
+                onInsertVariable(newVariable.key);
+            }
+
+            // Reset form and close modal
             setNewVariableForm({
                 key: '',
                 name: '',
@@ -161,11 +204,8 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                 defaultValue: '',
                 description: ''
             });
-
             setIsCreateModalOpen(false);
 
-            // Automatically add the new variable to the template
-            await handleAddVariable(newVariable.id, 'custom');
         } catch (error) {
             console.error('Error creating custom variable:', error);
         } finally {
@@ -196,55 +236,58 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">
                             <h4 className="font-medium text-sm">Standard Variables</h4>
-                            <Select value={selectedStandard} onValueChange={setSelectedStandard}>
+                            <Select 
+                                value={''} 
+                                onValueChange={(value) => {
+                                    if (value && !insertingVariables.has(value)) {
+                                        handleVariableSelect(value, 'standard');
+                                    }
+                                }}
+                                disabled={loading}
+                            >
                                 <SelectTrigger className="w-48">
-                                    <SelectValue placeholder="Add standard variable" />
+                                    <SelectValue placeholder={loading ? "Loading..." : "Select to insert"} />
                                 </SelectTrigger>
                                 <SelectContent className="bg-white border shadow-lg">
                                     {getAvailableStandardVariables().map((variable) => (
-                                        <SelectItem key={variable.id} value={variable.id}>
-                                            {variable.name}
+                                        <SelectItem 
+                                            key={variable.id} 
+                                            value={variable.id}
+                                            disabled={insertingVariables.has(variable.id)}
+                                        >
+                                            <div className="flex items-center gap-2">
+                                                {insertingVariables.has(variable.id) && (
+                                                    <div className="w-3 h-3 border border-gray-300 border-t-blue-500 rounded-full animate-spin" />
+                                                )}
+                                                {variable.name}
+                                            </div>
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                         </div>
-                        {selectedStandard && (
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    size="sm"
-                                    onClick={() => handleAddVariable(selectedStandard, 'standard')}
-                                >
-                                    <Plus className="h-4 w-4 mr-1" />
-                                    Add
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setSelectedStandard('')}
-                                >
-                                    Cancel
-                                </Button>
-                            </div>
-                        )}
                     </div>
 
                     {/* Custom Variables */}
                     <div className="space-y-2">
                         <div className="flex items-center justify-between">
                             <h4 className="font-medium text-sm">Custom Variables</h4>
-                            <Select value={selectedCustom} onValueChange={setSelectedCustom}>
+                            <Select 
+                                value={''} 
+                                onValueChange={(value) => {
+                                    if (value === 'CREATE_NEW') {
+                                        setIsCreateModalOpen(true);
+                                    } else if (value && !insertingVariables.has(value)) {
+                                        handleVariableSelect(value, 'custom');
+                                    }
+                                }}
+                                disabled={loading}
+                            >
                                 <SelectTrigger className="w-48">
-                                    <SelectValue placeholder="Add custom variable" />
+                                    <SelectValue placeholder={loading ? "Loading..." : "Select to insert"} />
                                 </SelectTrigger>
                                 <SelectContent className="bg-white border shadow-lg">
-                                    <SelectItem
-                                        value="CREATE_NEW"
-                                        onSelect={() => {
-                                            setSelectedCustom('');
-                                            setIsCreateModalOpen(true);
-                                        }}
-                                    >
+                                    <SelectItem value="CREATE_NEW">
                                         <div className="flex items-center gap-2 text-blue-600">
                                             <Plus className="h-4 w-4" />
                                             Create New Variable
@@ -254,8 +297,17 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                                         <>
                                             <div className="h-px bg-gray-200 my-1" />
                                             {getAvailableCustomVariables().map((variable) => (
-                                                <SelectItem key={variable.id} value={variable.id}>
-                                                    {variable.name}
+                                                <SelectItem 
+                                                    key={variable.id} 
+                                                    value={variable.id}
+                                                    disabled={insertingVariables.has(variable.id)}
+                                                >
+                                                    <div className="flex items-center gap-2">
+                                                        {insertingVariables.has(variable.id) && (
+                                                            <div className="w-3 h-3 border border-gray-300 border-t-blue-500 rounded-full animate-spin" />
+                                                        )}
+                                                        {variable.name}
+                                                    </div>
                                                 </SelectItem>
                                             ))}
                                         </>
@@ -263,30 +315,12 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                                 </SelectContent>
                             </Select>
                         </div>
-                        {selectedCustom && (
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    size="sm"
-                                    onClick={() => handleAddVariable(selectedCustom, 'custom')}
-                                >
-                                    <Plus className="h-4 w-4 mr-1" />
-                                    Add
-                                </Button>
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setSelectedCustom('')}
-                                >
-                                    Cancel
-                                </Button>
-                            </div>
-                        )}
                     </div>
 
                     {/* Current Variables */}
                     {templateUsage.length > 0 ? (
                         <div className="space-y-2">
-                            <h4 className="font-medium text-sm">Current Variables</h4>
+                            <h4 className="font-medium text-sm">Variables in Template</h4>
                             <div className="space-y-2">
                                 {templateUsage.map((usage) => (
                                     <div key={usage.id} className="flex items-center justify-between p-2 bg-gray-50 rounded">
@@ -302,20 +336,11 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                                             )}
                                         </div>
                                         <div className="flex items-center gap-1">
-                                            {onInsertVariable && (
-                                                <Button
-                                                    size="sm"
-                                                    variant="outline"
-                                                    onClick={() => onInsertVariable(usage.variable?.key || '')}
-                                                    title="Insert variable into editor"
-                                                >
-                                                    Insert
-                                                </Button>
-                                            )}
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
                                                 onClick={() => handleRemoveVariable(usage.id)}
+                                                title="Remove variable from template"
                                             >
                                                 <X className="h-4 w-4" />
                                             </Button>
@@ -328,8 +353,8 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                         <Alert>
                             <AlertCircle className="h-4 w-4" />
                             <AlertDescription>
-                                No variables selected. Add variables to personalize your email templates.
-                                Variables can be inserted in your email content using the format <code>{'{{contact.variableName}}'}</code>.
+                                No variables in this template. Select variables from the dropdowns above to add and insert them into your email content.
+                                Variables use the format <code>{'{{contact.variableName}}'}</code>.
                             </AlertDescription>
                         </Alert>
                     )}
