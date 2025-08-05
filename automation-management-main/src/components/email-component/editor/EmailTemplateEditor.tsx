@@ -125,7 +125,9 @@ const Variable = Node.create({
         tag: 'span',
         getAttrs: el => {
           const text = (el as HTMLElement).textContent || '';
-          const match = text.match(/\{\{contact\.(\w+)\}\}/);
+          // Match both {{contact.variableName}} and {{variableName}} formats
+          // Allow dots, underscores, and alphanumeric characters in variable names
+          const match = text.match(/\{\{(?:contact\.)?([a-zA-Z0-9_.]+)\}\}/);
           if (match) {
             return { name: match[1] };
           }
@@ -136,14 +138,20 @@ const Variable = Node.create({
   },
 
   renderHTML({ node }) {
+    const variableName = node.attrs.name;
+    // Check if the variable name already has the contact. prefix
+    const displayName = variableName.startsWith('contact.') 
+      ? variableName 
+      : `contact.${variableName}`;
+    
     return [
       'span',
       {
         'data-type': 'variable',
-        'data-name': node.attrs.name, // <-- this is critical!
+        'data-name': variableName,
         class: 'variable bg-blue-100 text-blue-700 px-1 py-0.5 rounded',
       },
-      `{{contact.${node.attrs.name}}}`,
+      `{{${displayName}}}`,
     ]
   },
 })
@@ -248,7 +256,8 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     const processTextNodes = (node: any) => {
       if (node.nodeType === 3) { // TEXT_NODE
         const text = node.textContent || '';
-        const variableRegex = /{{contact\.([^}]+)}}/g;
+        // Match both {{contact.variableName}} and {{variableName}} formats
+        const variableRegex = /\{\{(?:contact\.)?([a-zA-Z0-9_.]+)\}\}/g;
 
         if (variableRegex.test(text)) {
           // Reset regex for reuse
@@ -272,7 +281,8 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
 
               // Add variable if there is one
               if (i < matches.length) {
-                const variableMatch = matches[i].match(/{{contact\.([^}]+)}}/);
+                // Extract variable name from both formats
+                const variableMatch = matches[i].match(/\{\{(?:contact\.)?([a-zA-Z0-9_.]+)\}\}/);
                 if (variableMatch) {
                   const variableName = variableMatch[1].trim();
                   const variableSpan = doc.createElement('span');
@@ -432,7 +442,8 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
   const extractVariablesFromContent = useCallback((html: string): string[] => {
     if (!html) return [];
     
-    const variableRegex = /{{contact\.([^}]+)}}/g;
+    // Match both {{contact.variableName}} and {{variableName}} formats
+    const variableRegex = /\{\{(?:contact\.)?([a-zA-Z0-9_.]+)\}\}/g;
     const variables: string[] = [];
     let match;
     
@@ -522,9 +533,11 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     // Replace all variables with their values
     if (localPreviewData && Object.keys(localPreviewData).length > 0) {
       Object.entries(localPreviewData).forEach(([key, value]) => {
-        // Updated regex pattern to match {{contact.variableName}} format
-        const regex = new RegExp(`{{\\s*contact\\.\\s*${key}\\s*}}`, 'g');
-        previewHTML = previewHTML.replace(regex, String(value || ''));
+        // Handle both {{contact.variableName}} and {{variableName}} formats
+        const regexWithContact = new RegExp(`{{\\s*contact\\.\\s*${key}\\s*}}`, 'g');
+        const regexWithoutContact = new RegExp(`{{\\s*${key}\\s*}}`, 'g');
+        previewHTML = previewHTML.replace(regexWithContact, String(value || ''));
+        previewHTML = previewHTML.replace(regexWithoutContact, String(value || ''));
       });
     }
 
@@ -572,8 +585,11 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       let updatedHTML = bodyHTML;
 
       Object.entries(localPreviewData).forEach(([key, value]) => {
-        const regex = new RegExp(`{{\\s*contact\\.\\s*${key}\\s*}}`, 'g');
-        updatedHTML = updatedHTML.replace(regex, String(value || ''));
+        // Handle both {{contact.variableName}} and {{variableName}} formats
+        const regexWithContact = new RegExp(`{{\\s*contact\\.\\s*${key}\\s*}}`, 'g');
+        const regexWithoutContact = new RegExp(`{{\\s*${key}\\s*}}`, 'g');
+        updatedHTML = updatedHTML.replace(regexWithContact, String(value || ''));
+        updatedHTML = updatedHTML.replace(regexWithoutContact, String(value || ''));
       });
 
       exportDoc.body.innerHTML = updatedHTML;
