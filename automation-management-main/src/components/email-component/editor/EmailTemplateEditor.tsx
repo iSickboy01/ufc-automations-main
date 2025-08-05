@@ -442,11 +442,25 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
 
   // Add function to extract variables from HTML content
   const extractVariablesFromContent = useCallback((html: string): string[] => {
+    
     if (!html) return [];
     
-    // Match both {{contact.variableName}} and {{variableName}} formats
-    const variableRegex = /\{\{(?:contact\.)?([a-zA-Z0-9_.]+)\}\}/g;
     const variables: string[] = [];
+    
+    // Method 1: Extract from data-name attributes (Tiptap Variable nodes)
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const variableSpans = doc.querySelectorAll('span[data-type="variable"][data-name]');
+    
+    variableSpans.forEach(span => {
+      const variableName = span.getAttribute('data-name');
+      if (variableName && !variables.includes(variableName)) {
+        variables.push(variableName);
+      }
+    });
+    
+    // Method 2: Extract from text content (fallback for plain text variables)
+    const variableRegex = /\{\{(?:contact\.)?([a-zA-Z0-9_.]+)\}\}/g;
     let match;
     
     while ((match = variableRegex.exec(html)) !== null) {
@@ -464,11 +478,8 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     if (!templateId || templateId === 'default-template') return;
 
     try {
-      console.log('[syncTemplateVariables] Starting sync for template:', templateId);
-      
       // Extract variables from content
       const contentVariables = extractVariablesFromContent(content);
-      console.log('[syncTemplateVariables] Variables found in content:', contentVariables);
       
       // Get all available variables to map keys to IDs
       const { getAllUniversalVariables } = await import('@/services/universalVariableService');
@@ -481,7 +492,6 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       // Get current template usage
       const { getTemplateVariableUsage, addTemplateVariableUsage, removeTemplateVariableUsage } = await import('@/services/universalVariableService');
       const currentUsage = await getTemplateVariableUsage(templateId);
-      console.log('[syncTemplateVariables] Current usage in DB:', currentUsage.map(u => ({ key: u.variable?.key, id: u.id })));
       
       // Find variables to add (in content but not in usage)
       const currentVariableKeys = currentUsage.map(u => u.variable?.key || '').filter(Boolean);
@@ -509,17 +519,16 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
         if (!u.variable?.key) return false;
         
         // Enhanced matching for removal - check if the usage variable exists in content
-        return !contentVariables.some(contentKey => 
+        const shouldKeep = contentVariables.some(contentKey => 
           contentKey === u.variable!.key ||
           contentKey === `contact.${u.variable!.key}` ||
           contentKey.replace('contact.', '') === u.variable!.key ||
           contentKey.replace('_', '') === u.variable!.key.replace('_', '') ||
           contentKey.toLowerCase() === u.variable!.key.toLowerCase()
         );
+        
+        return !shouldKeep;
       });
-      
-      console.log('[syncTemplateVariables] Variables to add:', variablesToAdd);
-      console.log('[syncTemplateVariables] Variables to remove:', variablesToRemove.map(u => u.variable?.key));
       
       // Add new variables
       for (const variableKey of variablesToAdd) {
@@ -532,14 +541,12 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
         );
         
         if (variable) {
-          console.log('[syncTemplateVariables] Adding variable to DB:', variable.key);
           await addTemplateVariableUsage(templateId, variable.id);
         }
       }
       
       // Remove unused variables
       for (const usage of variablesToRemove) {
-        console.log('[syncTemplateVariables] Removing variable from DB:', usage.variable?.key);
         await removeTemplateVariableUsage(templateId, usage.id);
       }
       
@@ -548,8 +555,6 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       if (onVariablesChange) {
         onVariablesChange(contentVariables);
       }
-      
-      console.log('[syncTemplateVariables] Sync completed. Added:', variablesToAdd.length, 'Removed:', variablesToRemove.length);
       
       return {
         added: variablesToAdd.length,
@@ -1137,6 +1142,32 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     setToast(prev => ({ ...prev, open: false }));
   };
 
+  // Debug function to check editor content
+  const debugEditorContent = useCallback(() => {
+    if (!editor) return;
+    
+    // Find all variable nodes
+    const doc = editor.state.doc;
+    const variables: any[] = [];
+    doc.descendants((node, pos) => {
+      if (node.type.name === 'variable') {
+        variables.push({
+          type: node.type.name,
+          attrs: node.attrs,
+          pos,
+          text: node.textContent
+        });
+      }
+    });
+    
+  }, [editor]);
+
+  // Add to window for manual testing
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      (window as any).debugEditor = debugEditorContent;
+    }
+  }, [debugEditorContent]);
 
 
   return (
