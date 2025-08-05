@@ -1142,34 +1142,6 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     setToast(prev => ({ ...prev, open: false }));
   };
 
-  // Debug function to check editor content
-  const debugEditorContent = useCallback(() => {
-    if (!editor) return;
-    
-    // Find all variable nodes
-    const doc = editor.state.doc;
-    const variables: any[] = [];
-    doc.descendants((node, pos) => {
-      if (node.type.name === 'variable') {
-        variables.push({
-          type: node.type.name,
-          attrs: node.attrs,
-          pos,
-          text: node.textContent
-        });
-      }
-    });
-    
-  }, [editor]);
-
-  // Add to window for manual testing
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      (window as any).debugEditor = debugEditorContent;
-    }
-  }, [debugEditorContent]);
-
-
   return (
     <TooltipProvider>
       <div className="w-full h-full bg-slate-50 flex">
