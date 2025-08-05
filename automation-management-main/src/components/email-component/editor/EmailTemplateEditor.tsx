@@ -504,11 +504,11 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
         
         // Enhanced matching for removal - check if the usage variable exists in content
         return !contentVariables.some(contentKey => 
-          contentKey === u.variable.key ||
-          contentKey === `contact.${u.variable.key}` ||
-          contentKey.replace('contact.', '') === u.variable.key ||
-          contentKey.replace('_', '') === u.variable.key.replace('_', '') ||
-          contentKey.toLowerCase() === u.variable.key.toLowerCase()
+          contentKey === u.variable!.key ||
+          contentKey === `contact.${u.variable!.key}` ||
+          contentKey.replace('contact.', '') === u.variable!.key ||
+          contentKey.replace('_', '') === u.variable!.key.replace('_', '') ||
+          contentKey.toLowerCase() === u.variable!.key.toLowerCase()
         );
       });
       
