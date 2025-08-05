@@ -125,22 +125,6 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
         }
     };
 
-    const handleRemoveVariable = async (usageId: string) => {
-        try {
-            await removeTemplateVariableUsage(templateId, usageId);
-            setTemplateUsage(prev => prev.filter(u => u.id !== usageId));
-
-            // Notify parent with updated variables
-            if (onVariablesChange) {
-                const updatedUsage = templateUsage.filter(u => u.id !== usageId);
-                const variableKeys = updatedUsage.map(u => u.variable?.key || '').filter(Boolean);
-                onVariablesChange(variableKeys);
-            }
-        } catch (error) {
-            console.error('Error removing variable:', error);
-        }
-    };
-
     const getAvailableStandardVariables = () => {
         const usedIds = templateUsage.map(u => u.universalVariableId);
         return standardVariables.filter(v => !usedIds.includes(v.id));
@@ -335,18 +319,11 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                                                 <Badge variant="destructive">Required</Badge>
                                             )}
                                         </div>
-                                        <div className="flex items-center gap-1">
-                                            <Button
-                                                size="sm"
-                                                variant="ghost"
-                                                onClick={() => handleRemoveVariable(usage.id)}
-                                                title="Remove variable from template"
-                                            >
-                                                <X className="h-4 w-4" />
-                                            </Button>
-                                        </div>
                                     </div>
                                 ))}
+                            </div>
+                            <div className="text-xs text-gray-500 mt-2 p-2 bg-blue-50 rounded">
+                                <strong>Note:</strong> To remove variables, delete them directly from the editor content and save the template.
                             </div>
                         </div>
                     ) : (
@@ -363,7 +340,7 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
 
             {/* Create New Variable Modal */}
             <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-                <DialogContent className="sm:max-w-[500px]">
+                <DialogContent className="sm:max-w-[500px] bg-white border border-gray-200 shadow-lg">
                     <DialogHeader>
                         <DialogTitle>Create New Custom Variable</DialogTitle>
                         <DialogDescription>

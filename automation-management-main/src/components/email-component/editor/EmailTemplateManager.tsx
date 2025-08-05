@@ -466,6 +466,7 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
                       availableVariables={template.variables.map(v => v.key)}
                       previewData={previewData}
                       onHtmlChange={setEditorHtml}
+                      onTemplateUpdated={loadTemplates}
                     />
                     <div className="flex justify-end mt-4">
                       <Button variant="outline" onClick={() => setEditingTemplateId(null)}>

@@ -157,6 +157,7 @@ interface EmailTemplateEditorProps {
   onHtmlChange?: (html: string) => void;
   previewData?: PreviewData;
   onVariablesChange?: (variables: string[]) => void;
+  onTemplateUpdated?: () => void;
 }
 
 const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
@@ -168,6 +169,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
   onHtmlChange,
   previewData = {},
   onVariablesChange,
+  onTemplateUpdated,
 }) => {
   const [isMounted, setIsMounted] = useState<boolean>(false)
   const [htmlOutput, setHtmlOutput] = useState<string>('')
@@ -426,6 +428,82 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     }, 500); // Small delay to ensure editor content is updated
   }, [editor, insertVariable, templateId]);
 
+  // Add function to extract variables from HTML content
+  const extractVariablesFromContent = useCallback((html: string): string[] => {
+    if (!html) return [];
+
+    const variableRegex = /{{contact\.([^}]+)}}/g;
+    const variables: string[] = [];
+    let match;
+
+    while ((match = variableRegex.exec(html)) !== null) {
+      const variableName = match[1].trim();
+      if (variableName && !variables.includes(variableName)) {
+        variables.push(variableName);
+      }
+    }
+
+    return variables;
+  }, []);
+
+  // Add function to sync template variable usage based on content
+  const syncTemplateVariables = useCallback(async (content: string) => {
+    if (!templateId || templateId === 'default-template') return;
+
+    try {
+      // Extract variables from content
+      const contentVariables = extractVariablesFromContent(content);
+
+      // Get all available variables to map keys to IDs
+      const { getAllUniversalVariables } = await import('@/services/universalVariableService');
+      const [standardVars, customVars] = await Promise.all([
+        getAllUniversalVariables('standard'),
+        getAllUniversalVariables('custom')
+      ]);
+      const allVariables = [...standardVars, ...customVars];
+
+      // Get current template usage
+      const { getTemplateVariableUsage, addTemplateVariableUsage, removeTemplateVariableUsage } = await import('@/services/universalVariableService');
+      const currentUsage = await getTemplateVariableUsage(templateId);
+
+      // Find variables to add (in content but not in usage)
+      const currentVariableKeys = currentUsage.map(u => u.variable?.key || '').filter(Boolean);
+      const variablesToAdd = contentVariables.filter(key => !currentVariableKeys.includes(key));
+
+      // Find variables to remove (in usage but not in content)
+      const variablesToRemove = currentUsage.filter(u =>
+        u.variable?.key && !contentVariables.includes(u.variable.key)
+      );
+
+      // Add new variables
+      for (const variableKey of variablesToAdd) {
+        const variable = allVariables.find(v => v.key === variableKey);
+        if (variable) {
+          await addTemplateVariableUsage(templateId, variable.id);
+        }
+      }
+
+      // Remove unused variables
+      for (const usage of variablesToRemove) {
+        await removeTemplateVariableUsage(templateId, usage.id);
+      }
+
+      // Update local variables state
+      setVariables(contentVariables);
+      if (onVariablesChange) {
+        onVariablesChange(contentVariables);
+      }
+
+      return {
+        added: variablesToAdd.length,
+        removed: variablesToRemove.length
+      };
+    } catch (error) {
+      console.error('Error syncing template variables:', error);
+      return { added: 0, removed: 0 };
+    }
+  }, [templateId, extractVariablesFromContent, onVariablesChange]);
+
 
 
 
@@ -527,6 +605,9 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
 
       // Save to database if we have a valid templateId
       if (templateId && templateId !== 'default-template') {
+        // Sync variables from content with database
+        const syncResult = await syncTemplateVariables(currentHtml);
+
         // Only send name if it has changed
         const body: any = {
           defaultContent: currentHtml,
@@ -549,18 +630,44 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
 
         const updatedTemplate = await response.json();
         console.log('Template saved successfully:', updatedTemplate);
-        showToast('success', 'Template saved successfully to database');
+
+        // Show detailed success message with sync info
+        let message = 'Template saved successfully';
+        if (syncResult && (syncResult.added > 0 || syncResult.removed > 0)) {
+          const syncDetails = [];
+          if (syncResult.added > 0) syncDetails.push(`${syncResult.added} variable(s) added`);
+          if (syncResult.removed > 0) syncDetails.push(`${syncResult.removed} variable(s) removed`);
+          message += ` (${syncDetails.join(', ')})`;
+        }
+        setToast({
+          open: true,
+          message: message,
+          severity: 'success'
+        });
+
+        // Notify parent that template was updated
+        if (onTemplateUpdated) {
+          onTemplateUpdated();
+        }
       } else {
         // For templates without templateId, just save to localStorage
-        showToast('success', 'Template saved to local storage');
+        setToast({
+          open: true,
+          message: 'Template saved to local storage',
+          severity: 'success'
+        });
       }
     } catch (error) {
       console.error('Error saving template:', error);
-      showToast('error', `Failed to save template: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      setToast({
+        open: true,
+        message: `Failed to save template: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        severity: 'error'
+      });
     } finally {
       setIsSaving(false);
     }
-  }, [editor, templateId, isSaving, templateName, originalTemplateName]);
+  }, [editor, templateId, isSaving, templateName, originalTemplateName, syncTemplateVariables, onTemplateUpdated]);
 
 
 
