@@ -68,6 +68,10 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
 
         // Use the settings object from the header_footer row (JSONB column)
         const settings = headerFooter?.settings && typeof headerFooter.settings === 'object' ? headerFooter.settings : {};
+        console.log('[Send Email] Raw headerFooter:', headerFooter);
+        console.log('[Send Email] Extracted settings:', settings);
+        console.log('[Send Email] Settings type:', typeof settings);
+        console.log('[Send Email] Settings keys:', Object.keys(settings));
 
         // Assemble HTML
         const html = assembleEmailHtml({
@@ -83,8 +87,13 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
           headerFooter: settings,
         });
 
+        console.log('[Send Email] Assembled HTML length:', html.length);
+        console.log('[Send Email] HTML preview (first 500 chars):', html.substring(0, 500));
+
         // Replace variables
         const personalizedHtml = replaceTemplateVariables(html, eventData);
+        console.log('[Send Email] Event data for variables:', eventData);
+        console.log('[Send Email] Personalized HTML length:', personalizedHtml.length);
 
         // Send email with SendGrid
         const msg = {
