@@ -197,6 +197,8 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
   // Save loading state
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
+  // Ref to hold the variable selector refresh function
+  const variableSelectorRefreshRef = useRef<(() => Promise<void>) | null>(null);
 
 
   const editor = useEditor({
@@ -656,6 +658,11 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       if (templateId && templateId !== 'default-template') {
         // Sync variables from content with database
         const syncResult = await syncTemplateVariables(currentHtml);
+        
+        // Refresh the variable selector to show updated variables
+        if (variableSelectorRefreshRef.current) {
+          await variableSelectorRefreshRef.current();
+        }
         
         // Only send name if it has changed
         const body: any = {
@@ -1192,6 +1199,9 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                       templateId={templateId}
                       onVariablesChange={handleVariablesChange}
                       onInsertVariable={insertVariableAndAddToUsage}
+                      onDataRefresh={(refreshFn) => {
+                        variableSelectorRefreshRef.current = refreshFn;
+                      }}
                     />
                   </div>
                 </div>

@@ -23,12 +23,14 @@ interface UniversalVariableSelectorProps {
     templateId: string;
     onVariablesChange?: (variables: string[]) => void;
     onInsertVariable?: (variableName: string) => void;
+    onDataRefresh?: (refreshFn: () => Promise<void>) => void;
 }
 
 const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
     templateId,
     onVariablesChange,
-    onInsertVariable
+    onInsertVariable,
+    onDataRefresh
 }) => {
     const [standardVariables, setStandardVariables] = useState<UniversalVariable[]>([]);
     const [customVariables, setCustomVariables] = useState<UniversalVariable[]>([]);
@@ -48,6 +50,13 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
     useEffect(() => {
         loadData();
     }, [templateId]);
+
+    // Provide refresh function to parent
+    useEffect(() => {
+        if (onDataRefresh) {
+            onDataRefresh(loadData);
+        }
+    }, [onDataRefresh]);
 
     const loadData = async () => {
         try {
@@ -89,26 +98,31 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
             
             setInsertingVariables(prev => new Set(prev).add(variableId));
 
-            // Check if variable is already in template usage
-            const existingUsage = templateUsage.find(u => u.universalVariableId === variableId);
-            
-            if (!existingUsage) {
-                // Add to template usage first
-                const newUsage = await addTemplateVariableUsage(templateId, variableId);
-                setTemplateUsage(prev => [...prev, newUsage]);
-
-                // Notify parent with updated variables
-                if (onVariablesChange) {
-                    const updatedUsage = [...templateUsage, newUsage];
-                    const variableKeys = updatedUsage.map(u => u.variable?.key || '').filter(Boolean);
-                    onVariablesChange(variableKeys);
-                }
-            }
-
-            // Insert variable into editor
+            // Always insert variable into editor (allow multiple insertions)
             const variable = [...standardVariables, ...customVariables].find(v => v.id === variableId);
             if (variable && onInsertVariable) {
                 onInsertVariable(variable.key);
+            }
+
+            // Only add to template usage if not already there
+            const existingUsage = templateUsage.find(u => u.universalVariableId === variableId);
+            let updatedUsage = templateUsage;
+            
+            if (!existingUsage) {
+                const newUsage = await addTemplateVariableUsage(templateId, variableId);
+                updatedUsage = [...templateUsage, newUsage];
+                setTemplateUsage(updatedUsage);
+            }
+
+            // Always update parent with current variables from template usage
+            // This ensures the EmailTemplateEditor gets the updated variable list
+            const currentVariableKeys = updatedUsage
+                .map(u => u.variable?.key || '')
+                .filter(Boolean)
+                .filter((key, index, arr) => arr.indexOf(key) === index); // Remove duplicates
+
+            if (onVariablesChange) {
+                onVariablesChange(currentVariableKeys);
             }
 
         } catch (error) {
@@ -121,18 +135,20 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                     newSet.delete(variableId);
                     return newSet;
                 });
-            }, 1000); // 1 second cooldown
+            }, 500); // Reduced cooldown to 500ms
         }
     };
 
     const getAvailableStandardVariables = () => {
-        const usedIds = templateUsage.map(u => u.universalVariableId);
-        return standardVariables.filter(v => !usedIds.includes(v.id));
+        // Return all standard variables - don't filter out used ones
+        // This allows the same variable to be inserted multiple times
+        return standardVariables;
     };
 
     const getAvailableCustomVariables = () => {
-        const usedIds = templateUsage.map(u => u.universalVariableId);
-        return customVariables.filter(v => !usedIds.includes(v.id));
+        // Return all custom variables - don't filter out used ones
+        // This allows the same variable to be inserted multiple times
+        return customVariables;
     };
 
     const handleCreateCustomVariable = async () => {
@@ -306,21 +322,27 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                         <div className="space-y-2">
                             <h4 className="font-medium text-sm">Variables in Template</h4>
                             <div className="space-y-2">
-                                {templateUsage.map((usage) => (
-                                    <div key={usage.id} className="flex items-center justify-between p-2 bg-gray-50 rounded">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-sm font-medium">
-                                                {usage.variable?.name || 'Unknown Variable'}
-                                            </span>
-                                            <Badge variant={usage.variable?.category === 'standard' ? 'default' : 'secondary'}>
-                                                {usage.variable?.category}
-                                            </Badge>
-                                            {usage.required && (
-                                                <Badge variant="destructive">Required</Badge>
-                                            )}
+                                {/* Show unique variables only - no duplicates */}
+                                {templateUsage
+                                    .filter((usage, index, arr) => 
+                                        // Keep only the first occurrence of each variable
+                                        arr.findIndex(u => u.universalVariableId === usage.universalVariableId) === index
+                                    )
+                                    .map((usage) => (
+                                        <div key={usage.id} className="flex items-center justify-between p-2 bg-gray-50 rounded">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-sm font-medium">
+                                                    {usage.variable?.name || 'Unknown Variable'}
+                                                </span>
+                                                <Badge variant={usage.variable?.category === 'standard' ? 'default' : 'secondary'}>
+                                                    {usage.variable?.category}
+                                                </Badge>
+                                                {usage.required && (
+                                                    <Badge variant="destructive">Required</Badge>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
-                                ))}
+                                    ))}
                             </div>
                             <div className="text-xs text-gray-500 mt-2 p-2 bg-blue-50 rounded">
                                 <strong>Note:</strong> To remove variables, delete them directly from the editor content and save the template.
