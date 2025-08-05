@@ -24,13 +24,14 @@ export function generateId(): string {
 }
 
 /**
- * Replaces {{contact.variable}} placeholders in the HTML with values from the data object.
- * @param html The HTML string with {{contact.variable}} placeholders
+ * Replaces {{contact.variable}} and {{.variable}} placeholders in the HTML with values from the data object.
+ * @param html The HTML string with variable placeholders
  * @param data The data object with variable values
  * @returns The HTML string with variables replaced
  */
 export function replaceTemplateVariables(html: string, data: Record<string, any>): string {
   if (!html) return '';
+
   // Build a case-insensitive map of data keys
   const lowerData: Record<string, any> = {};
   for (const k in data) {
@@ -38,10 +39,23 @@ export function replaceTemplateVariables(html: string, data: Record<string, any>
       lowerData[k.toLowerCase()] = data[k];
     }
   }
-  return html.replace(/{{\s*contact\.(\w+)\s*}}/gi, (_, key) => {
+
+  // Replace both {{contact.variable}} and {{.variable}} formats
+  let result = html;
+
+  // Replace {{contact.variable}} format
+  result = result.replace(/{{\s*contact\.(\w+)\s*}}/gi, (_, key) => {
     const value = lowerData[key.toLowerCase()];
     return value != null ? String(value) : '';
   });
+
+  // Replace {{.variable}} format (for backward compatibility)
+  result = result.replace(/{{\s*\.(\w+)\s*}}/gi, (_, key) => {
+    const value = lowerData[key.toLowerCase()];
+    return value != null ? String(value) : '';
+  });
+
+  return result;
 }
 
 /**
@@ -77,6 +91,15 @@ export function assembleEmailHtml({
   // Build footer HTML
   let footerHtml = '';
   if (headerFooter?.footerEnabled) {
+    console.log('[assembleEmailHtml] Footer enabled, building footer HTML');
+    console.log('[assembleEmailHtml] Footer settings:', {
+      footerContent: headerFooter.footerContent,
+      footerShowSocialIcons: headerFooter.footerShowSocialIcons,
+      footerShowAddress: headerFooter.footerShowAddress,
+      footerShowUnsubscribe: headerFooter.footerShowUnsubscribe,
+      footerCopyrightText: headerFooter.footerCopyrightText
+    });
+
     footerHtml = `<div class="email-footer" style="background-color: ${background.footerBgColor}; padding: 20px 10px; text-align: center; color: ${headerFooter.footerTextColor || '#FFFFFF'};">
       ${headerFooter.footerContent ? `<div style="margin-bottom: 15px;">${headerFooter.footerContent}</div>` : ''}
       
@@ -127,6 +150,10 @@ export function assembleEmailHtml({
         </div>
       ` : ''}
     </div>`;
+
+    console.log('[assembleEmailHtml] Generated footer HTML:', footerHtml);
+  } else {
+    console.log('[assembleEmailHtml] Footer not enabled or headerFooter is null');
   }
 
   // Build main content

@@ -197,6 +197,8 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
   // Save loading state
   const [isSaving, setIsSaving] = useState<boolean>(false);
 
+  // Ref to hold the variable selector refresh function
+  const variableSelectorRefreshRef = useRef<(() => Promise<void>) | null>(null);
 
 
   const editor = useEditor({
@@ -440,11 +442,25 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
 
   // Add function to extract variables from HTML content
   const extractVariablesFromContent = useCallback((html: string): string[] => {
+
     if (!html) return [];
 
-    // Match both {{contact.variableName}} and {{variableName}} formats
-    const variableRegex = /\{\{(?:contact\.)?([a-zA-Z0-9_.]+)\}\}/g;
     const variables: string[] = [];
+
+    // Method 1: Extract from data-name attributes (Tiptap Variable nodes)
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const variableSpans = doc.querySelectorAll('span[data-type="variable"][data-name]');
+
+    variableSpans.forEach(span => {
+      const variableName = span.getAttribute('data-name');
+      if (variableName && !variables.includes(variableName)) {
+        variables.push(variableName);
+      }
+    });
+
+    // Method 2: Extract from text content (fallback for plain text variables)
+    const variableRegex = /\{\{(?:contact\.)?([a-zA-Z0-9_.]+)\}\}/g;
     let match;
 
     while ((match = variableRegex.exec(html)) !== null) {
@@ -479,16 +495,51 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
 
       // Find variables to add (in content but not in usage)
       const currentVariableKeys = currentUsage.map(u => u.variable?.key || '').filter(Boolean);
-      const variablesToAdd = contentVariables.filter(key => !currentVariableKeys.includes(key));
+
+      // Enhanced matching - try exact match first, then flexible matching
+      const variablesToAdd = contentVariables.filter(contentKey => {
+        // First try exact match
+        if (currentVariableKeys.includes(contentKey)) {
+          return false;
+        }
+
+        // Try to find the variable in allVariables to see if it exists
+        const foundVariable = allVariables.find(v =>
+          v.key === contentKey ||
+          v.key === contentKey.replace('contact.', '') ||
+          v.key.replace('_', '') === contentKey.replace('_', '') ||
+          v.key.toLowerCase() === contentKey.toLowerCase()
+        );
+
+        return foundVariable && !currentVariableKeys.includes(foundVariable.key);
+      });
 
       // Find variables to remove (in usage but not in content)
-      const variablesToRemove = currentUsage.filter(u =>
-        u.variable?.key && !contentVariables.includes(u.variable.key)
-      );
+      const variablesToRemove = currentUsage.filter(u => {
+        if (!u.variable?.key) return false;
+
+        // Enhanced matching for removal - check if the usage variable exists in content
+        const shouldKeep = contentVariables.some(contentKey =>
+          contentKey === u.variable!.key ||
+          contentKey === `contact.${u.variable!.key}` ||
+          contentKey.replace('contact.', '') === u.variable!.key ||
+          contentKey.replace('_', '') === u.variable!.key.replace('_', '') ||
+          contentKey.toLowerCase() === u.variable!.key.toLowerCase()
+        );
+
+        return !shouldKeep;
+      });
 
       // Add new variables
       for (const variableKey of variablesToAdd) {
-        const variable = allVariables.find(v => v.key === variableKey);
+        // Enhanced variable finding
+        const variable = allVariables.find(v =>
+          v.key === variableKey ||
+          v.key === variableKey.replace('contact.', '') ||
+          v.key.replace('_', '') === variableKey.replace('_', '') ||
+          v.key.toLowerCase() === variableKey.toLowerCase()
+        );
+
         if (variable) {
           await addTemplateVariableUsage(templateId, variable.id);
         }
@@ -624,6 +675,11 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
         // Sync variables from content with database
         const syncResult = await syncTemplateVariables(currentHtml);
 
+        // Refresh the variable selector to show updated variables
+        if (variableSelectorRefreshRef.current) {
+          await variableSelectorRefreshRef.current();
+        }
+
         // Only send name if it has changed
         const body: any = {
           defaultContent: currentHtml,
@@ -661,10 +717,14 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
           severity: 'success'
         });
 
-        // Notify parent that template was updated
-        if (onTemplateUpdated) {
-          onTemplateUpdated();
-        }
+        // Wait a bit to ensure all database operations are committed
+        // and user can see the success message before any reload
+        setTimeout(() => {
+          // Notify parent that template was updated
+          if (onTemplateUpdated) {
+            onTemplateUpdated();
+          }
+        }, 1500); // 1.5 second delay to ensure DB commits and show success message
       } else {
         // For templates without templateId, just save to localStorage
         setToast({
@@ -1082,8 +1142,6 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     setToast(prev => ({ ...prev, open: false }));
   };
 
-
-
   return (
     <TooltipProvider>
       <div className="w-full h-full bg-slate-50 flex">
@@ -1159,6 +1217,9 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                       templateId={templateId}
                       onVariablesChange={handleVariablesChange}
                       onInsertVariable={insertVariableAndAddToUsage}
+                      onDataRefresh={(refreshFn) => {
+                        variableSelectorRefreshRef.current = refreshFn;
+                      }}
                     />
                   </div>
                 </div>
@@ -1189,7 +1250,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       {/* Toast Notification */}
       <Snackbar
         open={toast.open}
-        autoHideDuration={4000}
+        autoHideDuration={6000}
         onClose={handleToastClose}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >

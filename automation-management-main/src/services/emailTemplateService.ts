@@ -264,11 +264,14 @@ export async function applyHeaderFooterToContent(
     const processText = (text: string): string => {
       if (!text) return '';
 
-      // Replace variables in the text
+      // Replace variables in the text - handle both formats
       let processedText = text;
       Object.entries(previewData).forEach(([key, value]) => {
-        const regex = new RegExp(`{{\.${key}}}`, 'g');
-        processedText = processedText.replace(regex, String(value || ''));
+        // Handle both {{.variableName}} and {{contact.variableName}} formats
+        const regexOldFormat = new RegExp(`{{\.${key}}}`, 'g');
+        const regexNewFormat = new RegExp(`{{contact\.${key}}}`, 'g');
+        processedText = processedText.replace(regexOldFormat, String(value || ''));
+        processedText = processedText.replace(regexNewFormat, String(value || ''));
       });
 
       return processedText;
@@ -592,8 +595,11 @@ export const getCompleteEmailTemplate = async (templateId: string, variableData:
     // 4. Replace variables in the content
     let content = template.default_content || '';
     Object.entries(variableData).forEach(([key, value]) => {
-      const regex = new RegExp(`{{\\s*\\.\\s*${key}\\s*}}`, 'g');
-      content = content.replace(regex, String(value || ''));
+      // Handle both {{.variableName}} and {{contact.variableName}} formats
+      const regexOldFormat = new RegExp(`{{\\s*\\.\\s*${key}\\s*}}`, 'g');
+      const regexNewFormat = new RegExp(`{{\\s*contact\\.\\s*${key}\\s*}}`, 'g');
+      content = content.replace(regexOldFormat, String(value || ''));
+      content = content.replace(regexNewFormat, String(value || ''));
     });
 
     // 5. Build the complete HTML email

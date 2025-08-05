@@ -144,6 +144,61 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
     }
   };
 
+  // Function to refresh only a specific template (much faster than reloading all)
+  const refreshSpecificTemplate = async (templateId: string) => {
+    try {
+      // Get the updated template
+      const response = await fetch(`/api/templates/${templateId}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch updated template');
+      }
+      const updatedTemplate = await response.json();
+
+      // Load variable usage for this template
+      const variableUsage = await getTemplateVariableUsage(templateId);
+      const variableKeys = variableUsage.map(u => u.variable?.key || '').filter(Boolean);
+
+      const templateWithVariables = {
+        ...updatedTemplate,
+        variables: variableKeys.map(key => ({
+          id: key,
+          key,
+          name: key,
+          type: 'TEXT' as any,
+          required: false,
+          emailTemplateId: templateId,
+          createdAt: new Date(),
+          updatedAt: new Date()
+        }))
+      };
+
+      // Update the template in the list
+      setTemplateList(prev =>
+        prev.map(template =>
+          template.id === templateId ? templateWithVariables : template
+        )
+      );
+
+      // Update selected template if it's the one being edited
+      if (selectedTemplate?.id === templateId) {
+        setSelectedTemplate(templateWithVariables);
+      }
+
+      console.log('Template refreshed successfully:', templateWithVariables);
+
+      // Show success message to user
+      setSnackbar({
+        open: true,
+        message: 'Template updated successfully with current variables',
+        severity: 'success'
+      });
+    } catch (error) {
+      console.error('Error refreshing specific template:', error);
+      // Fallback to full reload if specific refresh fails
+      loadTemplates();
+    }
+  };
+
   // Handle HTML changes
   const handleHtmlChange = (html: string) => {
     setCurrentHtml(html);
@@ -466,7 +521,7 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
                       availableVariables={template.variables.map(v => v.key)}
                       previewData={previewData}
                       onHtmlChange={setEditorHtml}
-                      onTemplateUpdated={loadTemplates}
+                      onTemplateUpdated={() => refreshSpecificTemplate(template.id)}
                     />
                     <div className="flex justify-end mt-4">
                       <Button variant="outline" onClick={() => setEditingTemplateId(null)}>
@@ -575,7 +630,7 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
       {/* Snackbar for feedback */}
       <Snackbar
         open={snackbar.open}
-        autoHideDuration={3000}
+        autoHideDuration={6000}
         onClose={() => setSnackbar(s => ({ ...s, open: false }))}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
