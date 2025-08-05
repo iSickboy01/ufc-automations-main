@@ -907,30 +907,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
             </div>
 
             <div className="w-full lg:w-1/4">
-              <Card className="h-full shadow-sm">
-                {/* Variable Management Section */}
-                <div className="mb-4">
-                  <div className="flex justify-between items-center mb-2">
-                    <span className="font-semibold">Email Variables</span>
-                  </div>
-                  <div className="flex flex-wrap gap-2 max-h-[150px] overflow-auto border p-2 rounded-md">
-                    {variables.map((variable) => (
-                      <Button
-                        key={variable}
-                        variant="ghost"
-                        size="sm"
-                        className="flex items-center bg-blue-50 text-blue-700 rounded hover:bg-blue-100 mb-1"
-                        onClick={() => insertVariableAndAddToUsage(variable)}
-                        disabled={previewMode}
-                      >
-                        <span className="mr-1">{`{{contact.${variable}}}`}</span>
-                      </Button>
-                    ))}
-                  </div>
-                </div>
 
-
-              </Card>
             </div>
           </div>
         </>
@@ -1060,7 +1037,6 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
                       onVariablesChange={handleVariablesChange}
                       onInsertVariable={insertVariableAndAddToUsage}
                     />
-
                   </div>
                 </div>
               </div>
