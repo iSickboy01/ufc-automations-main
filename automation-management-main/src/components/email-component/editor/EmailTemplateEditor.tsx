@@ -464,8 +464,11 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     if (!templateId || templateId === 'default-template') return;
 
     try {
+      console.log('[syncTemplateVariables] Starting sync for template:', templateId);
+      
       // Extract variables from content
       const contentVariables = extractVariablesFromContent(content);
+      console.log('[syncTemplateVariables] Variables found in content:', contentVariables);
       
       // Get all available variables to map keys to IDs
       const { getAllUniversalVariables } = await import('@/services/universalVariableService');
@@ -478,6 +481,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       // Get current template usage
       const { getTemplateVariableUsage, addTemplateVariableUsage, removeTemplateVariableUsage } = await import('@/services/universalVariableService');
       const currentUsage = await getTemplateVariableUsage(templateId);
+      console.log('[syncTemplateVariables] Current usage in DB:', currentUsage.map(u => ({ key: u.variable?.key, id: u.id })));
       
       // Find variables to add (in content but not in usage)
       const currentVariableKeys = currentUsage.map(u => u.variable?.key || '').filter(Boolean);
@@ -514,6 +518,9 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
         );
       });
       
+      console.log('[syncTemplateVariables] Variables to add:', variablesToAdd);
+      console.log('[syncTemplateVariables] Variables to remove:', variablesToRemove.map(u => u.variable?.key));
+      
       // Add new variables
       for (const variableKey of variablesToAdd) {
         // Enhanced variable finding
@@ -525,12 +532,14 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
         );
         
         if (variable) {
+          console.log('[syncTemplateVariables] Adding variable to DB:', variable.key);
           await addTemplateVariableUsage(templateId, variable.id);
         }
       }
       
       // Remove unused variables
       for (const usage of variablesToRemove) {
+        console.log('[syncTemplateVariables] Removing variable from DB:', usage.variable?.key);
         await removeTemplateVariableUsage(templateId, usage.id);
       }
       
@@ -539,6 +548,8 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       if (onVariablesChange) {
         onVariablesChange(contentVariables);
       }
+      
+      console.log('[syncTemplateVariables] Sync completed. Added:', variablesToAdd.length, 'Removed:', variablesToRemove.length);
       
       return {
         added: variablesToAdd.length,
@@ -701,10 +712,14 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
           severity: 'success'
         });
         
-        // Notify parent that template was updated
-        if (onTemplateUpdated) {
-          onTemplateUpdated();
-        }
+        // Wait a bit to ensure all database operations are committed
+        // and user can see the success message before any reload
+        setTimeout(() => {
+          // Notify parent that template was updated
+          if (onTemplateUpdated) {
+            onTemplateUpdated();
+          }
+        }, 1500); // 1.5 second delay to ensure DB commits and show success message
       } else {
         // For templates without templateId, just save to localStorage
         setToast({
@@ -1232,7 +1247,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       {/* Toast Notification */}
       <Snackbar
         open={toast.open}
-        autoHideDuration={4000}
+        autoHideDuration={6000}
         onClose={handleToastClose}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
