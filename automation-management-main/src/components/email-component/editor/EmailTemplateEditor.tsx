@@ -378,6 +378,54 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     }
   }, [onVariablesChange]);
 
+  // Add function to insert variable and add to usage if not already added
+  const insertVariableAndAddToUsage = useCallback(async (variableName: string) => {
+    // Insert the variable into the editor
+    insertVariable(variableName);
+
+    // Auto-save the template after inserting variable
+    setTimeout(async () => {
+      if (editor && templateId && templateId !== 'default-template') {
+        try {
+          const currentHtml = editor.getHTML();
+          const response = await fetch(`/api/templates/${templateId}`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              defaultContent: currentHtml,
+            }),
+          });
+
+          if (response.ok) {
+            // Create a simple success toast without using showToast (to avoid dependency issues)
+            setToast({
+              open: true,
+              message: `Variable {{contact.${variableName}}} inserted and template saved`,
+              severity: 'success'
+            });
+          } else {
+            throw new Error('Failed to save template');
+          }
+        } catch (error) {
+          console.error('Error auto-saving template after variable insertion:', error);
+          setToast({
+            open: true,
+            message: 'Variable inserted but failed to save template',
+            severity: 'error'
+          });
+        }
+      } else {
+        setToast({
+          open: true,
+          message: `Variable {{contact.${variableName}}} inserted`,
+          severity: 'success'
+        });
+      }
+    }, 500); // Small delay to ensure editor content is updated
+  }, [editor, insertVariable, templateId]);
+
 
 
 
@@ -934,40 +982,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
     setToast(prev => ({ ...prev, open: false }));
   };
 
-  // Add function to insert variable and add to usage if not already added
-  const insertVariableAndAddToUsage = useCallback(async (variableName: string) => {
-    // Insert the variable into the editor
-    insertVariable(variableName);
 
-    // Auto-save the template after inserting variable
-    setTimeout(async () => {
-      if (editor && templateId && templateId !== 'default-template') {
-        try {
-          const currentHtml = editor.getHTML();
-          const response = await fetch(`/api/templates/${templateId}`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              defaultContent: currentHtml,
-            }),
-          });
-
-          if (response.ok) {
-            showToast('success', `Variable {{contact.${variableName}}} inserted and template saved`);
-          } else {
-            throw new Error('Failed to save template');
-          }
-        } catch (error) {
-          console.error('Error auto-saving template after variable insertion:', error);
-          showToast('error', 'Variable inserted but failed to save template');
-        }
-      } else {
-        showToast('success', `Variable {{contact.${variableName}}} inserted`);
-      }
-    }, 500); // Small delay to ensure editor content is updated
-  }, [editor, insertVariable, templateId, showToast]);
 
   return (
     <TooltipProvider>
