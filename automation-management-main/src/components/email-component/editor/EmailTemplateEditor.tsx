@@ -479,16 +479,49 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       
       // Find variables to add (in content but not in usage)
       const currentVariableKeys = currentUsage.map(u => u.variable?.key || '').filter(Boolean);
-      const variablesToAdd = contentVariables.filter(key => !currentVariableKeys.includes(key));
+      
+      // Enhanced matching - try exact match first, then flexible matching
+      const variablesToAdd = contentVariables.filter(contentKey => {
+        // First try exact match
+        if (currentVariableKeys.includes(contentKey)) {
+          return false;
+        }
+        
+        // Try to find the variable in allVariables to see if it exists
+        const foundVariable = allVariables.find(v => 
+          v.key === contentKey || 
+          v.key === contentKey.replace('contact.', '') ||
+          v.key.replace('_', '') === contentKey.replace('_', '') ||
+          v.key.toLowerCase() === contentKey.toLowerCase()
+        );
+        
+        return foundVariable && !currentVariableKeys.includes(foundVariable.key);
+      });
       
       // Find variables to remove (in usage but not in content)
-      const variablesToRemove = currentUsage.filter(u => 
-        u.variable?.key && !contentVariables.includes(u.variable.key)
-      );
+      const variablesToRemove = currentUsage.filter(u => {
+        if (!u.variable?.key) return false;
+        
+        // Enhanced matching for removal - check if the usage variable exists in content
+        return !contentVariables.some(contentKey => 
+          contentKey === u.variable.key ||
+          contentKey === `contact.${u.variable.key}` ||
+          contentKey.replace('contact.', '') === u.variable.key ||
+          contentKey.replace('_', '') === u.variable.key.replace('_', '') ||
+          contentKey.toLowerCase() === u.variable.key.toLowerCase()
+        );
+      });
       
       // Add new variables
       for (const variableKey of variablesToAdd) {
-        const variable = allVariables.find(v => v.key === variableKey);
+        // Enhanced variable finding
+        const variable = allVariables.find(v => 
+          v.key === variableKey || 
+          v.key === variableKey.replace('contact.', '') ||
+          v.key.replace('_', '') === variableKey.replace('_', '') ||
+          v.key.toLowerCase() === variableKey.toLowerCase()
+        );
+        
         if (variable) {
           await addTemplateVariableUsage(templateId, variable.id);
         }
