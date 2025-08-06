@@ -32,9 +32,7 @@ export function generateId(): string {
 export function replaceTemplateVariables(html: string, data: Record<string, any>): string {
   if (!html) return '';
 
-  console.log('[replaceTemplateVariables] Input HTML length:', html.length);
   console.log('[replaceTemplateVariables] Available data keys:', Object.keys(data));
-  console.log('[replaceTemplateVariables] Data values:', data);
 
   // Build a case-insensitive map of data keys
   const lowerData: Record<string, any> = {};
@@ -44,26 +42,23 @@ export function replaceTemplateVariables(html: string, data: Record<string, any>
     }
   }
 
-  console.log('[replaceTemplateVariables] Case-insensitive data keys:', Object.keys(lowerData));
-
   // Replace both {{contact.variable}} and {{.variable}} formats
   let result = html;
 
   // Find all variable patterns first for debugging
   const contactVariables = html.match(/{{\s*contact\.[a-zA-Z0-9_.-]+\s*}}/gi) || [];
-  const dotVariables = html.match(/{{\s*\.[a-zA-Z0-9_.-]+\s*}}/gi) || [];
 
-  console.log('[replaceTemplateVariables] Found contact.variable patterns:', contactVariables);
-  console.log('[replaceTemplateVariables] Found .variable patterns:', dotVariables);
+  if (contactVariables.length > 0) {
+    console.log('[replaceTemplateVariables] Found variables:', contactVariables);
+  }
 
   // Replace {{contact.variable}} format
   result = result.replace(/{{\s*contact\.([a-zA-Z0-9_.-]+)\s*}}/gi, (match, key) => {
     const lowerKey = key.toLowerCase();
     const value = lowerData[lowerKey];
 
-    console.log(`[replaceTemplateVariables] Replacing ${match} with key "${lowerKey}", found value:`, value);
-
     if (value != null) {
+      console.log(`[replaceTemplateVariables] ✅ ${match} → "${value}"`);
       return String(value);
     } else {
       // Try alternative key formats
@@ -79,12 +74,12 @@ export function replaceTemplateVariables(html: string, data: Record<string, any>
 
       for (let i = 0; i < alternatives.length; i++) {
         if (alternatives[i] != null) {
-          console.log(`[replaceTemplateVariables] Found alternative value for ${key}:`, alternatives[i]);
+          console.log(`[replaceTemplateVariables] ✅ ${match} → "${alternatives[i]}" (alternative)`);
           return String(alternatives[i]);
         }
       }
 
-      console.warn(`[replaceTemplateVariables] No value found for variable: ${key}`);
+      console.warn(`[replaceTemplateVariables] ❌ ${match} → (no value found)`);
       return ''; // Return empty string for missing variables
     }
   });
@@ -94,12 +89,12 @@ export function replaceTemplateVariables(html: string, data: Record<string, any>
     const lowerKey = key.toLowerCase();
     const value = lowerData[lowerKey];
 
-    console.log(`[replaceTemplateVariables] Replacing ${match} with key "${lowerKey}", found value:`, value);
+    if (value != null) {
+      console.log(`[replaceTemplateVariables] ✅ ${match} → "${value}"`);
+    }
 
     return value != null ? String(value) : '';
   });
-
-  console.log('[replaceTemplateVariables] Replacement complete. Result length:', result.length);
 
   return result;
 }

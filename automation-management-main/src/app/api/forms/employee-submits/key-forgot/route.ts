@@ -24,16 +24,16 @@ export async function POST(request: NextRequest) {
     const emailExists = !!lead;
     const leadData = emailExists ? lead : null;
 
-     // Send to Inngest workflow
-     await inngest.send({
+    // Send to Inngest workflow
+    await inngest.send({
       name: 'recover_employee_key_form.submitted',
-       data: {
-         email,
-         emailExists,
-         leadData,
-         timestamp: new Date().toISOString(),
-       },
-     });
+      data: {
+        email,
+        emailExists,
+        leadData,
+        timestamp: new Date().toISOString(),
+      },
+    });
 
     return NextResponse.json({
       success: true,

@@ -56,7 +56,15 @@ export async function POST(req: NextRequest) {
     data: {
       leadId: data.id,
       email: data.email,
+      // Individual fields for template variables
+      first_name: data.first_name,
+      last_name: data.last_name,
+      firstName: data.first_name, // Alternative format
+      lastName: data.last_name,   // Alternative format
       fullName: data.full_name,
+      phone: data.phone,
+      address: data.address,
+      // Additional fields
       submittedAt: data.submitted_at,
       source: "5days-pass-form"
     }

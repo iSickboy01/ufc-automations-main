@@ -49,30 +49,30 @@ export async function POST(req: Request) {
     };
 
     const submittedAt = new Date().toISOString();
-    
+
 
     const { data: lead, error: insertError } = await supabase
-    .from('leads')
-    .upsert({
-      first_name: firstName,
-      last_name: lastName,
-      full_name: contactName,
-      email: contactEmail,
-      phone: '',
-      address,
-      company_address: address,
-      company_name: companyName,
-      job_title: contactTitle,
-      employee_list_size: employeeCount,
-      submitted_at: submittedAt,
-      last_activity_at: submittedAt,
-      source: 'corporate-wellness-form',
-      status: 'new',
-      has_password: false,
-    }, { onConflict: 'email' })  // prevent unique constraint error
-    .select('*')
-    .single();
-  
+      .from('leads')
+      .upsert({
+        first_name: firstName,
+        last_name: lastName,
+        full_name: contactName,
+        email: contactEmail,
+        phone: '',
+        address,
+        company_address: address,
+        company_name: companyName,
+        job_title: contactTitle,
+        employee_list_size: employeeCount,
+        submitted_at: submittedAt,
+        last_activity_at: submittedAt,
+        source: 'corporate-wellness-form',
+        status: 'new',
+        has_password: false,
+      }, { onConflict: 'email' })  // prevent unique constraint error
+      .select('*')
+      .single();
+
 
     if (insertError) {
       console.error('Error saving lead:', insertError);
@@ -84,6 +84,7 @@ export async function POST(req: Request) {
       name: 'corporate_wellness_form.submitted',
       data: {
         leadId: lead.id,
+        // CamelCase format
         firstName,
         lastName,
         fullName: contactName,
@@ -92,6 +93,14 @@ export async function POST(req: Request) {
         contactTitle,
         employeeCount,
         submittedAt,
+        // Underscore format for template compatibility
+        first_name: firstName,
+        last_name: lastName,
+        full_name: contactName,
+        company_name: companyName,
+        contact_title: contactTitle,
+        employee_count: employeeCount,
+        submitted_at: submittedAt,
       },
     });
 

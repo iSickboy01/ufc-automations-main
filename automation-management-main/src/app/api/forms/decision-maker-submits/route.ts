@@ -71,7 +71,7 @@ export async function POST(req: Request) {
 
     const submittedAt = new Date().toISOString();
     const fullName = `${firstName} ${lastName}`;
-  
+
 
     const address = {
       street: '',
@@ -121,6 +121,7 @@ export async function POST(req: Request) {
       name: 'decision_makers_form.submitted',
       data: {
         leadId: lead.id,
+        // CamelCase format
         firstName,
         lastName,
         fullName,
@@ -133,20 +134,31 @@ export async function POST(req: Request) {
         employeeListSize,
         companyAddress: companyFullAddress.full,
         submittedAt,
+        // Underscore format for template compatibility
+        first_name: firstName,
+        last_name: lastName,
+        full_name: fullName,
+        company_name: companyName,
+        employee_key: '',
+        job_title: jobTitle,
+        gym_location: gymLocation,
+        employee_list_size: employeeListSize,
+        company_address: companyFullAddress.full,
+        submitted_at: submittedAt,
       },
     });
 
     const monthsFree =
       employeeListSize.includes('6-49') ? 1 :
-      employeeListSize.includes('50-99') ? 2 :
-      employeeListSize.includes('100-249') ? 3 :
-      employeeListSize.includes('250-499') ? 4 :
-      employeeListSize.includes('500-999') ? 5 :
-      employeeListSize.includes('1000-1999') ? 6 :
-      employeeListSize.includes('2000-2999') ? 7 :
-      employeeListSize.includes('3000-3999') ? 8 :
-      employeeListSize.includes('4000-4999') ? 9 :
-      employeeListSize.includes('5000+') ? 12 : 0;
+        employeeListSize.includes('50-99') ? 2 :
+          employeeListSize.includes('100-249') ? 3 :
+            employeeListSize.includes('250-499') ? 4 :
+              employeeListSize.includes('500-999') ? 5 :
+                employeeListSize.includes('1000-1999') ? 6 :
+                  employeeListSize.includes('2000-2999') ? 7 :
+                    employeeListSize.includes('3000-3999') ? 8 :
+                      employeeListSize.includes('4000-4999') ? 9 :
+                        employeeListSize.includes('5000+') ? 12 : 0;
 
     return NextResponse.json({
       message: 'Decision maker registration completed successfully',
