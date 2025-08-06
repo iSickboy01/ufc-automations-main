@@ -32,6 +32,23 @@ export async function POST(request: NextRequest) {
          emailExists,
          leadData,
          timestamp: new Date().toISOString(),
+         // If lead exists, provide template-compatible field formats
+         ...(leadData ? {
+           // CamelCase format
+           firstName: leadData.first_name,
+           lastName: leadData.last_name,
+           fullName: leadData.full_name,
+           companyName: leadData.company_name,
+           gymLocation: leadData.gym_location,
+           phone: leadData.phone,
+           // Underscore format (ensure availability)
+           first_name: leadData.first_name,
+           last_name: leadData.last_name,
+           full_name: leadData.full_name,
+           company_name: leadData.company_name,
+           gym_location: leadData.gym_location,
+           submitted_at: leadData.submitted_at,
+         } : {}),
        },
      });
 
