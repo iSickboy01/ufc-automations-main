@@ -65,6 +65,23 @@ npm run dev
 or
 pnpm run dev
 ```
+6. Start the inngest server locally - check https://www.inngest.com/docs/getting-started/nextjs-quick-start for more info
+
+(i) -  Install inngest
+
+```bash
+npm install inngest
+or
+pnpm add inngest
+```
+
+(ii) -  Start inngest server locally
+
+```bash
+npx inngest-cli@latest dev
+or
+pnpm dlx inngest-cli@latest dev
+```
 
 ## Usage
 
