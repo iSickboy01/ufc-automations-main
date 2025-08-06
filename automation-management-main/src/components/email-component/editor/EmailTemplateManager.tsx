@@ -537,15 +537,15 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
       )}
       {/* New Template Dialog */}
       <Dialog open={newTemplateDialogOpen} onOpenChange={setNewTemplateDialogOpen}>
-        <DialogContent>
+        <DialogContent className="z-[100] bg-white">
           <DialogHeader>
             <DialogTitle>Create New Template</DialogTitle>
             <DialogDescription>Fill in the details for your new template.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
+          <div className="space-y-4 bg-white">
             <input
               autoFocus
-              className="w-full border rounded px-3 py-2"
+              className="w-full border rounded px-3 py-2 bg-white"
               placeholder="Template Name"
               type="text"
               value={newTemplateName}
@@ -553,14 +553,14 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
               required
             />
             <input
-              className="w-full border rounded px-3 py-2"
+              className="w-full border rounded px-3 py-2 bg-white"
               placeholder="Description"
               type="text"
               value={newTemplateDesc}
               onChange={e => setNewTemplateDesc(e.target.value)}
             />
           </div>
-          <DialogFooter>
+          <DialogFooter className="bg-white">
             <Button onClick={closeNewTemplateDialog} variant="outline">Cancel</Button>
             <Button onClick={handleCreateNewTemplate} variant="default" disabled={createLoading || !newTemplateName.trim()}>
               {createLoading ? 'Creating...' : 'Create'}
@@ -570,21 +570,21 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
       </Dialog>
       {/* Rename Template Dialog */}
       <Dialog open={renameDialogOpen} onOpenChange={setRenameDialogOpen}>
-        <DialogContent>
+        <DialogContent className="z-[100] bg-white">
           <DialogHeader>
             <DialogTitle>Rename Template</DialogTitle>
             <DialogDescription>Change the name of your template.</DialogDescription>
           </DialogHeader>
           <input
             autoFocus
-            className="w-full border rounded px-3 py-2 mb-4"
+            className="w-full border rounded px-3 py-2 mb-4 bg-white"
             placeholder="Template Name"
             type="text"
             value={renameTemplateName}
             onChange={e => setRenameTemplateName(e.target.value)}
             required
           />
-          <DialogFooter>
+          <DialogFooter className="bg-white">
             <Button onClick={closeRenameDialog} variant="outline">Cancel</Button>
             <Button onClick={handleRenameTemplate} variant="default" disabled={!renameTemplateName.trim()}>Save</Button>
           </DialogFooter>
@@ -592,21 +592,21 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
       </Dialog>
       {/* Duplicate Template Dialog */}
       <Dialog open={duplicateDialogOpen} onOpenChange={setDuplicateDialogOpen}>
-        <DialogContent>
+        <DialogContent className="z-[100] bg-white">
           <DialogHeader>
             <DialogTitle>Duplicate Template</DialogTitle>
             <DialogDescription>Enter a name for the duplicated template.</DialogDescription>
           </DialogHeader>
           <input
             autoFocus
-            className="w-full border rounded px-3 py-2 mb-4"
+            className="w-full border rounded px-3 py-2 mb-4 bg-white"
             placeholder="New Template Name"
             type="text"
             value={duplicateTemplateName}
             onChange={e => setDuplicateTemplateName(e.target.value)}
             required
           />
-          <DialogFooter>
+          <DialogFooter className="bg-white">
             <Button onClick={closeDuplicateDialog} variant="outline">Cancel</Button>
             <Button onClick={handleDuplicateTemplate} variant="default" disabled={!duplicateTemplateName.trim()}>Duplicate</Button>
           </DialogFooter>
@@ -614,14 +614,14 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
       </Dialog>
       {/* Delete Template Dialog */}
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
+        <DialogContent className="z-[100] bg-white">
           <DialogHeader>
             <DialogTitle>Delete Template</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete the template "{templateToDelete?.name}"?
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
+          <DialogFooter className="bg-white">
             <Button onClick={closeDeleteDialog} variant="outline">Cancel</Button>
             <Button onClick={handleDeleteTemplate} variant="destructive">Delete</Button>
           </DialogFooter>
