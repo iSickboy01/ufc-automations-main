@@ -35,10 +35,10 @@ export function DeleteWorkflowDialog({
         {children}
       </span>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
+        <DialogContent className="z-[100] bg-white">
           <DialogTitle>Delete Workflow</DialogTitle>
-          <p>Are you sure you want to delete this workflow? This action cannot be undone.</p>
-          <DialogFooter>
+          <p className="text-gray-600">Are you sure you want to delete this workflow? This action cannot be undone.</p>
+          <DialogFooter className="bg-white">
             <Button variant="outline" onClick={() => setOpen(false)} disabled={loading}>
               Cancel
             </Button>

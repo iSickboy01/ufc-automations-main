@@ -93,18 +93,18 @@ export function CreateWorkflowDialog({ children, onSuccess }: CreateWorkflowDial
       <DialogTrigger asChild>
         {children}
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+      <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto z-[100] bg-white">
         <DialogHeader>
           <DialogTitle>Create New Workflow</DialogTitle>
           <DialogDescription>
             Configure a new automation workflow with a form submission trigger.
           </DialogDescription>
         </DialogHeader>
-        <Card>
+        <Card className="bg-white">
           <CardHeader>
             <CardTitle>Workflow Details</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="bg-white">
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="space-y-2">
                 <Label htmlFor="name">Workflow Name *</Label>
@@ -141,9 +141,9 @@ export function CreateWorkflowDialog({ children, onSuccess }: CreateWorkflowDial
                   <SelectTrigger>
                     <SelectValue placeholder="Select a trigger..." />
                   </SelectTrigger>
-                  <SelectContent className="bg-white shadow-lg">
+                  <SelectContent className="bg-white shadow-lg z-[110] border">
                     {FORM_OPTIONS.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
+                      <SelectItem key={option.value} value={option.value} className="bg-white hover:bg-gray-100">
                         {option.label}
                       </SelectItem>
                     ))}
