@@ -566,15 +566,18 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
           onDragOver={onDragOver}
           onNodeClick={(_, node) => setSelectedNodeId(node.id)}
           onPaneClick={() => setSelectedNodeId(null)}
-          deleteKeyCode={null} // Disable delete key
-          multiSelectionKeyCode={null} // Disable multi-selection
-          selectionKeyCode={null} // Disable selection key
+          deleteKeyCode={null}
+          multiSelectionKeyCode={null}
+          selectionKeyCode={null}
           className="bg-gray-50"
           fitView
-          attributionPosition="top-left"
+          defaultViewport={{ x: 0, y: 0, zoom: 0.6 }}
+          snapToGrid
+          snapGrid={[16, 16]}
+          attributionPosition="bottom-left"
         >
-          <Background />
-          <Controls />
+          <Background gap={16} color="#aaa" />
+          <Controls position="top-left" />
           <MiniMap />
         </ReactFlow>
       </ActionsProvider>
