@@ -33,11 +33,14 @@ cd automation-management-main
 2. Install dependencies:
 
 ```bash
-npm install
+npm install 
+or 
+pnpm install
 ```
 
 3. Set up your Supabase database:
-
+   - Create a new Supabase account
+   - Create a new Supabase supabase organization
    - Create a new Supabase project
    - Run the schema setup:
 
@@ -46,25 +49,21 @@ npm install
    supabase/schema.sql
    ```
 
-   - Seed the database with initial data:
-
-   ```bash
-   # In your Supabase SQL editor, run:
-   supabase/seed.sql
-   ```
-
 4. Configure environment variables:
+Create a .env.local file in the project root
 
 ```bash
 cp .env.example .env.local
 ```
 
-Update the `.env.local` file with your Supabase credentials and other required environment variables.
+Update the `.env.local` file with your Supabase credentials and Sendgrid credentials.
 
 5. Start the development server:
 
 ```bash
 npm run dev
+or
+pnpm run dev
 ```
 
 ## Usage
@@ -87,12 +86,12 @@ This project is actively being developed. The README will be updated as new feat
 - ✅ Homepage with dashboard navigation
 - ✅ Dashboard with sidebar navigation
 - ✅ Email template management with TipTap editor
-  🚧 Email template management with TipTap editor backend
+  ✅ Email template management with TipTap editor backend
 - ✅ Supabase integration for data storage
 - ✅ Database schema and seeding setup
-- 🚧 Form management (in progress)
-- 🚧 SMS templates (in progress)
-- 🚧 Automation workflows (in progress)
+- ✅ Form management 
+- 🚫 SMS templates (in progress)
+- ✅ Automation workflows 
 
 ---
 
