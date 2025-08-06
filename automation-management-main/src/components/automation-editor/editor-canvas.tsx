@@ -576,7 +576,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
           snapGrid={[16, 16]}
           attributionPosition="bottom-left"
         >
-          <Background gap={16} color="#aaa" />
+          <Background gap={8} color="#aaa" />
           <Controls position="top-left" />
           <MiniMap />
         </ReactFlow>
