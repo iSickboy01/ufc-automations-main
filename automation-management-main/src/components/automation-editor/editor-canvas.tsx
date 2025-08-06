@@ -571,7 +571,7 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
           selectionKeyCode={null} // Disable selection key
           className="bg-gray-50"
           fitView
-          attributionPosition="bottom-left"
+          attributionPosition="top-left"
         >
           <Background />
           <Controls />
