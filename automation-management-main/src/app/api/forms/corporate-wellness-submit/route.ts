@@ -84,6 +84,7 @@ export async function POST(req: Request) {
       name: 'corporate_wellness_form.submitted',
       data: {
         leadId: lead.id,
+        // CamelCase format
         firstName,
         lastName,
         fullName: contactName,
@@ -92,6 +93,14 @@ export async function POST(req: Request) {
         contactTitle,
         employeeCount,
         submittedAt,
+        // Underscore format for template compatibility
+        first_name: firstName,
+        last_name: lastName,
+        full_name: contactName,
+        company_name: companyName,
+        contact_title: contactTitle,
+        employee_count: employeeCount,
+        submitted_at: submittedAt,
       },
     });
 

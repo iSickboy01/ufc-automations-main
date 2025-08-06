@@ -103,6 +103,7 @@ export async function POST(req: Request) {
       name: 'employee_info_form.submitted',
       data: {
         leadId,
+        // CamelCase format
         firstName,
         lastName,
         email,
@@ -110,6 +111,12 @@ export async function POST(req: Request) {
         companyName,
         gymLocation,
         submittedAt,
+        // Underscore format for template compatibility
+        first_name: firstName,
+        last_name: lastName,
+        company_name: companyName,
+        gym_location: gymLocation,
+        submitted_at: submittedAt,
       },
     });
 

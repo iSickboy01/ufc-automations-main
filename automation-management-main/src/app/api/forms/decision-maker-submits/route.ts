@@ -121,6 +121,7 @@ export async function POST(req: Request) {
       name: 'decision_makers_form.submitted',
       data: {
         leadId: lead.id,
+        // CamelCase format
         firstName,
         lastName,
         fullName,
@@ -133,6 +134,17 @@ export async function POST(req: Request) {
         employeeListSize,
         companyAddress: companyFullAddress.full,
         submittedAt,
+        // Underscore format for template compatibility
+        first_name: firstName,
+        last_name: lastName,
+        full_name: fullName,
+        company_name: companyName,
+        employee_key: '',
+        job_title: jobTitle,
+        gym_location: gymLocation,
+        employee_list_size: employeeListSize,
+        company_address: companyFullAddress.full,
+        submitted_at: submittedAt,
       },
     });
 
