@@ -248,7 +248,7 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                                 <SelectTrigger className="w-48">
                                     <SelectValue placeholder={loading ? "Loading..." : "Select to insert"} />
                                 </SelectTrigger>
-                                <SelectContent className="bg-white border shadow-lg">
+                                <SelectContent className="bg-white border shadow-lg z-[110]">
                                     {getAvailableStandardVariables().map((variable) => (
                                         <SelectItem 
                                             key={variable.id} 
@@ -286,7 +286,7 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                                 <SelectTrigger className="w-48">
                                     <SelectValue placeholder={loading ? "Loading..." : "Select to insert"} />
                                 </SelectTrigger>
-                                <SelectContent className="bg-white border shadow-lg">
+                                <SelectContent className="bg-white border shadow-lg z-[110]">
                                     <SelectItem value="CREATE_NEW">
                                         <div className="flex items-center gap-2 text-blue-600">
                                             <Plus className="h-4 w-4" />
@@ -362,7 +362,7 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
 
             {/* Create New Variable Modal */}
             <Dialog open={isCreateModalOpen} onOpenChange={setIsCreateModalOpen}>
-                <DialogContent className="sm:max-w-[500px] bg-white border border-gray-200 shadow-lg">
+                <DialogContent className="sm:max-w-[500px] bg-white border border-gray-200 shadow-lg z-[100]">
                     <DialogHeader>
                         <DialogTitle>Create New Custom Variable</DialogTitle>
                         <DialogDescription>
@@ -403,7 +403,7 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                                 <SelectTrigger>
                                     <SelectValue placeholder="Select variable type" />
                                 </SelectTrigger>
-                                <SelectContent className="bg-white border shadow-lg">
+                                <SelectContent className="bg-white border shadow-lg z-[110]">
                                     <SelectItem value="TEXT">Text</SelectItem>
                                     <SelectItem value="EMAIL">Email</SelectItem>
                                     <SelectItem value="NUMBER">Number</SelectItem>
@@ -447,7 +447,7 @@ const UniversalVariableSelector: React.FC<UniversalVariableSelectorProps> = ({
                         </div>
                     </div>
 
-                    <DialogFooter>
+                    <DialogFooter className="bg-white">
                         <Button variant="outline" onClick={() => setIsCreateModalOpen(false)}>
                             Cancel
                         </Button>
