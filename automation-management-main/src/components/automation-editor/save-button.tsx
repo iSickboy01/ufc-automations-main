@@ -142,6 +142,48 @@ export function SaveButton({ workflowDraft }: { workflowDraft: any }) {
     return sortedActions;
   };
 
+  // Function to sort edges based on execution order
+  const sortEdgesByExecutionOrder = (edges: any[], sortedActions: any[]) => {
+    console.log("🔄 Sorting edges by execution order...");
+    
+    // Create a map of action IDs to their execution order index
+    const executionOrderMap = new Map<string, number>();
+    sortedActions.forEach((action, index) => {
+      executionOrderMap.set(action.id, index);
+    });
+    
+    // Add trigger with index -1 so it comes first
+    executionOrderMap.set("$source", -1);
+    
+    console.log("📊 Execution order map:", Object.fromEntries(executionOrderMap));
+    
+    // Sort edges by the execution order of their source node
+    const sortedEdges = [...edges].sort((a, b) => {
+      const aSourceOrder = executionOrderMap.get(a.from) ?? 999;
+      const bSourceOrder = executionOrderMap.get(b.from) ?? 999;
+      
+      // If source order is the same, sort by target order
+      if (aSourceOrder === bSourceOrder) {
+        const aTargetOrder = executionOrderMap.get(a.to) ?? 999;
+        const bTargetOrder = executionOrderMap.get(b.to) ?? 999;
+        return aTargetOrder - bTargetOrder;
+      }
+      
+      return aSourceOrder - bSourceOrder;
+    });
+    
+    console.log("✅ Edges sorted by execution order:", 
+      sortedEdges.map((e, i) => {
+        const sourceName = e.from === "$source" ? "Trigger" : 
+          sortedActions.find(a => a.id === e.from)?.name || "Unknown";
+        const targetName = sortedActions.find(a => a.id === e.to)?.name || "Unknown";
+        return `${i + 1}. ${sourceName} → ${targetName}`;
+      })
+    );
+    
+    return sortedEdges;
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
 
@@ -155,7 +197,7 @@ export function SaveButton({ workflowDraft }: { workflowDraft: any }) {
       const nodeMap = Object.fromEntries(graph.nodes.map(n => [n.id, n]));
 
       // Step 3: Process edges
-      const edges = graph.edges
+      const processedEdges = graph.edges
         .map(edge => {
           const sourceNode = nodeMap[edge.source];
           const targetNode = nodeMap[edge.target];
@@ -217,6 +259,11 @@ export function SaveButton({ workflowDraft }: { workflowDraft: any }) {
           return edgeData;
         })
         .filter(Boolean);
+
+      // Sort edges by execution order for proper Inngest execution
+      const edges = sortEdgesByExecutionOrder(processedEdges, actions);
+      
+      console.log("💾 Saving edges in execution order:", edges.length, "edges");
 
       // Step 4: Save UI state for restoration (excluding placeholder branches)
       const filteredNodes = graph.nodes.filter(node => !node.data?.isBranch);

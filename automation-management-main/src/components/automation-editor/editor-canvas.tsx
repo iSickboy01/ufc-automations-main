@@ -557,23 +557,25 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
         <ReactFlow
           nodes={nodes}
           edges={edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onConnect={onConnect}
-          onNodeClick={handleNodeClick}
-          onPaneClick={handlePaneClick}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           onDrop={onDrop}
           onDragOver={onDragOver}
+          onNodeClick={(_, node) => setSelectedNodeId(node.id)}
+          onPaneClick={() => setSelectedNodeId(null)}
+          deleteKeyCode={null} // Disable delete key
+          multiSelectionKeyCode={null} // Disable multi-selection
+          selectionKeyCode={null} // Disable selection key
+          className="bg-gray-50"
           fitView
-          defaultViewport={{ x: 0, y: 0, zoom: 0.6 }}
-          snapToGrid
-          snapGrid={[16, 16]}
+          attributionPosition="bottom-left"
         >
-          <Background gap={16} color="#aaa" />
-          <MiniMap zoomable pannable />
-          <Controls position="top-left" />
+          <Background />
+          <Controls />
+          <MiniMap />
         </ReactFlow>
       </ActionsProvider>
 
@@ -582,19 +584,6 @@ function EditorCanvasInner({ actions, initialNodes = [], initialEdges = [], onCh
         onSelect={handleBranchSelection}
         onClose={handleBranchModalClose}
       />
-
-      {/* Keyboard shortcuts hint */}
-      {selectedNodeId && (
-        <div className="absolute top-4 right-4 bg-white border rounded-lg p-2 shadow-lg text-sm text-gray-600">
-          <div className="font-medium mb-1">Selected: {nodes.find(n => n.id === selectedNodeId)?.data?.label}</div>
-          <div className="text-xs">
-            Press <kbd className="px-1 py-0.5 bg-gray-100 border rounded text-xs">Delete</kbd> or <kbd className="px-1 py-0.5 bg-gray-100 border rounded text-xs">Backspace</kbd> to remove
-          </div>
-          <div className="text-xs">
-            Press <kbd className="px-1 py-0.5 bg-gray-100 border rounded text-xs">Esc</kbd> to deselect
-          </div>
-        </div>
-      )}
     </div>
   );
 }
