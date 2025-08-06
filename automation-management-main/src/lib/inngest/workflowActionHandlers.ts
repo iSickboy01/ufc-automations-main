@@ -91,9 +91,14 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
         console.log('[Send Email] HTML preview (first 500 chars):', html.substring(0, 500));
 
         // Replace variables
-        const personalizedHtml = replaceTemplateVariables(html, eventData);
         console.log('[Send Email] Event data for variables:', eventData);
+        console.log('[Send Email] Event data type:', typeof eventData);
+        console.log('[Send Email] Event data keys:', Object.keys(eventData));
+        console.log('[Send Email] Event data stringified:', JSON.stringify(eventData, null, 2));
+        
+        const personalizedHtml = replaceTemplateVariables(html, eventData);
         console.log('[Send Email] Personalized HTML length:', personalizedHtml.length);
+        console.log('[Send Email] Personalized HTML preview (first 800 chars):', personalizedHtml.substring(0, 800));
 
         // Send email with SendGrid
         const msg = {
