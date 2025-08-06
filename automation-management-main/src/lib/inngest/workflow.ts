@@ -3,14 +3,12 @@ import { Engine } from "@inngest/workflow-kit";
 import { inngest } from "./client";
 import { loadWorkflow } from "../loaders/workflow";
 import { actionsWithHandlers } from "./workflowActionHandlers";
-import { customIfElseAction } from "@/lib/custom-actions/if-else";
 import { noopAction } from "@/lib/custom-actions/noop";
 
 const workflowEngine = new Engine({
   actions: [
-    ...actionsWithHandlers,
-    customIfElseAction,
-    noopAction,
+    ...actionsWithHandlers, // This already includes custom:if
+    noopAction, // Only add noop since custom:if is already included
   ],
   loader: async (event) => {
     const workflow = await loadWorkflow(event);
@@ -24,8 +22,7 @@ const workflowEngine = new Engine({
     // Check if any actions have built-in edges
     workflow.actions.forEach(action => {
       if (action.kind === "custom:if") {
-        console.log(`Action ${action.id} (${action.kind}) has built-in edges:`,
-          JSON.stringify(customIfElseAction.edges, null, 2));
+        console.log(`Action ${action.id} (${action.kind}) detected`);
       }
     });
 

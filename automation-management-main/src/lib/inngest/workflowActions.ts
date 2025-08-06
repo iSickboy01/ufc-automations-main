@@ -58,8 +58,8 @@ export const actions: EnhancedAction[] = [
       type: "object",
       properties: {
         url: { type: "string", title: "Webhook URL" },
-        method: { 
-          type: "string", 
+        method: {
+          type: "string",
           title: "HTTP Method",
           enum: ["GET", "POST", "PUT", "DELETE"],
           default: "POST"
@@ -82,13 +82,13 @@ export const actions: EnhancedAction[] = [
     configSchema: {
       type: "object",
       properties: {
-        leadId: { 
-          type: "string", 
+        leadId: {
+          type: "string",
           title: "Lead ID",
           description: "Use !ref($.event.data.leadId) to reference the lead from the form"
         },
-        fields: { 
-          type: "array", 
+        fields: {
+          type: "array",
           title: "Fields to Update",
           items: {
             type: "object",
@@ -117,64 +117,24 @@ export const actions: EnhancedAction[] = [
     configSchema: {
       type: "object",
       properties: {
-        min: { 
-          type: "number", 
+        min: {
+          type: "number",
           title: "Minimum Value",
           default: 1
         },
-        max: { 
-          type: "number", 
+        max: {
+          type: "number",
           title: "Maximum Value",
           default: 100
         },
-        prefix: { 
-          type: "string", 
+        prefix: {
+          type: "string",
           title: "Prefix (optional)",
           description: "Add a prefix to the generated number (e.g., 'EMP-')"
         },
         condition: { type: "string", title: "Condition (optional)" }
       },
       required: ["min", "max"]
-    }
-  },
-
-  // Custom Logic Actions
-  {
-    kind: "custom:if",  
-    name: "If / Else Branch",
-    description: "Branch workflow based on a JSON-Logic condition",
-    category: "logic",
-    icon: "split",
-    supportsConditionals: false,
-    configSchema: {
-      type: "object",
-      properties: {
-        condition: {
-          type: "object",
-          title: "Condition",
-          description: "JSON Logic rule. Example: {\"==\": [\"!ref($.event.data.age)\", 18]}"
-        }
-      },
-      required: ["condition"]
-    },
-    edges: {
-      allowAdd: false,
-      edges: [
-        {
-          name: "True",
-          conditional: {
-            type: "if",
-            ref: "!ref($.output.result)"
-          }
-        },
-        {
-          name: "False",
-          conditional: {
-            type: "else",
-            ref: "!ref($.output.result)"
-          }
-        }
-      ]
     }
   },
   {
@@ -188,8 +148,8 @@ export const actions: EnhancedAction[] = [
       type: "object",
       properties: {
         duration: { type: "number", title: "Duration" },
-        unit: { 
-          type: "string", 
+        unit: {
+          type: "string",
           enum: ["seconds", "minutes", "hours", "days"],
           title: "Time Unit",
           default: "minutes"
@@ -228,8 +188,8 @@ export const actions: EnhancedAction[] = [
     configSchema: {
       type: "object",
       properties: {
-        script: { 
-          type: "string", 
+        script: {
+          type: "string",
           title: "JavaScript Code",
           description: "JavaScript code to transform the data"
         },
@@ -255,7 +215,7 @@ export const getConditionalActions = () => {
 // Helper function to validate action configuration
 export const validateActionConfig = (action: EnhancedAction, config: any) => {
   if (!action.configSchema) return true;
-  
+
   // Basic validation - you'd want to use a proper JSON schema validator
   const required = action.configSchema.required || [];
   return required.every((field: string) => config[field] !== undefined);
