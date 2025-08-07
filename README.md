@@ -82,6 +82,11 @@ npx inngest-cli@latest dev
 or
 pnpm dlx inngest-cli@latest dev
 ```
+7. Set up ngrok.
+-Create an ngrok account
+-Download and install the ngrok app
+-Follow the instructions on the installation page to authenticate ngrok credentials
+and point the localhost to the given url.
 
 ## Usage
 
