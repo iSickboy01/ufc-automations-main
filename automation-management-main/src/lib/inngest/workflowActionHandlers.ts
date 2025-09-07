@@ -48,9 +48,9 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
           .select('*')
           .eq('email_template_id', templateId)
           .single();
-        
+
         console.log('[Send Email] Background fetch result:', background, bgError);
-        
+
         if (bgError && bgError.code === 'PGRST116') {
           // Record not found, create default background
           console.log('[Send Email] Creating default background for template:', templateId);
@@ -67,7 +67,7 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
             })
             .select()
             .single();
-          
+
           if (createBgError) {
             console.error('[Send Email] Failed to create background:', createBgError);
             throw new Error('Failed to create email template background');
@@ -84,9 +84,9 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
           .select('*')
           .eq('email_template_id', templateId)
           .single();
-        
+
         console.log('[Send Email] Header/Footer fetch result:', headerFooter, hfError);
-        
+
         if (hfError && hfError.code === 'PGRST116') {
           // Record not found, create default header/footer
           console.log('[Send Email] Creating default header/footer for template:', templateId);
@@ -98,7 +98,7 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
             })
             .select()
             .single();
-          
+
           if (createHfError) {
             console.error('[Send Email] Failed to create header/footer:', createHfError);
             throw new Error('Failed to create email template header/footer');
@@ -296,52 +296,49 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
   },
 
   {
-    // Wait/Delay Action
+    // Wait/Delay Action 
     ...actions[5],
     handler: async ({ event, step, workflowAction }) => {
-      return await step.run("wait-delay", async () => {
-        const inputs = workflowAction.inputs || {};
-        const duration = inputs.duration || 1;
-        const unit = inputs.unit || 'minutes';
+      const inputs = workflowAction.inputs || {};
+      const duration = inputs.duration || 1;
+      const unit = inputs.unit || 'minutes';
 
-        if (duration <= 0) {
-          throw new Error("Duration must be greater than 0");
-        }
+      if (duration <= 0) {
+        throw new Error("Duration must be greater than 0");
+      }
 
-        // Convert to milliseconds based on unit
-        let milliseconds: number;
-        switch (unit) {
-          case 'seconds':
-            milliseconds = duration * 1000;
-            break;
-          case 'minutes':
-            milliseconds = duration * 60 * 1000;
-            break;
-          case 'hours':
-            milliseconds = duration * 60 * 60 * 1000;
-            break;
-          case 'days':
-            milliseconds = duration * 24 * 60 * 60 * 1000;
-            break;
-          default:
-            throw new Error(`Invalid time unit: ${unit}`);
-        }
+      // Convert to milliseconds based on unit
+      let milliseconds: number;
+      switch (unit) {
+        case 'seconds':
+          milliseconds = duration * 1000;
+          break;
+        case 'minutes':
+          milliseconds = duration * 60 * 1000;
+          break;
+        case 'hours':
+          milliseconds = duration * 60 * 60 * 1000;
+          break;
+        case 'days':
+          milliseconds = duration * 24 * 60 * 60 * 1000;
+          break;
+        default:
+          throw new Error(`Invalid time unit: ${unit}`);
+      }
 
-        console.log(`Waiting for ${duration} ${unit} (${milliseconds}ms)`);
+      console.log(`Waiting for ${duration} ${unit} (${milliseconds}ms)`);
 
-        // Use Inngest's sleep function for the delay
-        await step.sleep("wait-delay", milliseconds);
+      await step.sleep("wait-delay", milliseconds);
 
-        console.log("Wait completed successfully");
+      console.log("Wait completed successfully");
 
-        return {
-          success: true,
-          message: `Successfully waited for ${duration} ${unit}`,
-          duration,
-          unit,
-          milliseconds
-        };
-      });
+      return {
+        success: true,
+        message: `Successfully waited for ${duration} ${unit}`,
+        duration,
+        unit,
+        milliseconds
+      };
     },
   },
 ];
