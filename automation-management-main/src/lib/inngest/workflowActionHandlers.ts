@@ -42,27 +42,70 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
           throw new Error('Email template not found');
         }
 
-        // Fetch background settings
-        const { data: background, error: bgError } = await supabase
+        // Fetch background settings - create default if not found
+        let { data: background, error: bgError } = await supabase
           .from('email_template_background')
           .select('*')
           .eq('email_template_id', templateId)
           .single();
+
         console.log('[Send Email] Background fetch result:', background, bgError);
-        if (bgError || !background) {
-          console.error('[Send Email] Email template background not found:', templateId, bgError);
+
+        if (bgError && bgError.code === 'PGRST116') {
+          // Record not found, create default background
+          console.log('[Send Email] Creating default background for template:', templateId);
+          const { data: newBackground, error: createBgError } = await supabase
+            .from('email_template_background')
+            .insert({
+              email_template_id: templateId,
+              body_bg_color: '#D9D9D9',
+              container_bg_color: '#FFFFFF',
+              header_bg_color: '#2b8fbe',
+              content_bg_color: '#FFFFFF',
+              footer_bg_color: '#2b8fbe',
+              max_width: '650px'
+            })
+            .select()
+            .single();
+
+          if (createBgError) {
+            console.error('[Send Email] Failed to create background:', createBgError);
+            throw new Error('Failed to create email template background');
+          }
+          background = newBackground;
+        } else if (bgError || !background) {
+          console.error('[Send Email] Email template background error:', templateId, bgError);
           throw new Error('Email template background not found');
         }
 
-        // Fetch header/footer settings
-        const { data: headerFooter, error: hfError } = await supabase
+        // Fetch header/footer settings - create default if not found
+        let { data: headerFooter, error: hfError } = await supabase
           .from('email_template_header_footer')
           .select('*')
           .eq('email_template_id', templateId)
           .single();
+
         console.log('[Send Email] Header/Footer fetch result:', headerFooter, hfError);
-        if (hfError || !headerFooter) {
-          console.error('[Send Email] Email template header/footer not found:', templateId, hfError);
+
+        if (hfError && hfError.code === 'PGRST116') {
+          // Record not found, create default header/footer
+          console.log('[Send Email] Creating default header/footer for template:', templateId);
+          const { data: newHeaderFooter, error: createHfError } = await supabase
+            .from('email_template_header_footer')
+            .insert({
+              email_template_id: templateId,
+              settings: {}
+            })
+            .select()
+            .single();
+
+          if (createHfError) {
+            console.error('[Send Email] Failed to create header/footer:', createHfError);
+            throw new Error('Failed to create email template header/footer');
+          }
+          headerFooter = newHeaderFooter;
+        } else if (hfError || !headerFooter) {
+          console.error('[Send Email] Email template header/footer error:', templateId, hfError);
           throw new Error('Email template header/footer not found');
         }
 
@@ -253,52 +296,49 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
   },
 
   {
-    // Wait/Delay Action
+    // Wait/Delay Action 
     ...actions[5],
     handler: async ({ event, step, workflowAction }) => {
-      return await step.run("wait-delay", async () => {
-        const inputs = workflowAction.inputs || {};
-        const duration = inputs.duration || 1;
-        const unit = inputs.unit || 'minutes';
+      const inputs = workflowAction.inputs || {};
+      const duration = inputs.duration || 1;
+      const unit = inputs.unit || 'minutes';
 
-        if (duration <= 0) {
-          throw new Error("Duration must be greater than 0");
-        }
+      if (duration <= 0) {
+        throw new Error("Duration must be greater than 0");
+      }
 
-        // Convert to milliseconds based on unit
-        let milliseconds: number;
-        switch (unit) {
-          case 'seconds':
-            milliseconds = duration * 1000;
-            break;
-          case 'minutes':
-            milliseconds = duration * 60 * 1000;
-            break;
-          case 'hours':
-            milliseconds = duration * 60 * 60 * 1000;
-            break;
-          case 'days':
-            milliseconds = duration * 24 * 60 * 60 * 1000;
-            break;
-          default:
-            throw new Error(`Invalid time unit: ${unit}`);
-        }
+      // Convert to milliseconds based on unit
+      let milliseconds: number;
+      switch (unit) {
+        case 'seconds':
+          milliseconds = duration * 1000;
+          break;
+        case 'minutes':
+          milliseconds = duration * 60 * 1000;
+          break;
+        case 'hours':
+          milliseconds = duration * 60 * 60 * 1000;
+          break;
+        case 'days':
+          milliseconds = duration * 24 * 60 * 60 * 1000;
+          break;
+        default:
+          throw new Error(`Invalid time unit: ${unit}`);
+      }
 
-        console.log(`Waiting for ${duration} ${unit} (${milliseconds}ms)`);
+      console.log(`Waiting for ${duration} ${unit} (${milliseconds}ms)`);
 
-        // Use Inngest's sleep function for the delay
-        await step.sleep("wait-delay", milliseconds);
+      await step.sleep("wait-delay", milliseconds);
 
-        console.log("Wait completed successfully");
+      console.log("Wait completed successfully");
 
-        return {
-          success: true,
-          message: `Successfully waited for ${duration} ${unit}`,
-          duration,
-          unit,
-          milliseconds
-        };
-      });
+      return {
+        success: true,
+        message: `Successfully waited for ${duration} ${unit}`,
+        duration,
+        unit,
+        milliseconds
+      };
     },
   },
 ];
