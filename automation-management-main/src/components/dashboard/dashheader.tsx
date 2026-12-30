@@ -89,7 +89,7 @@ export default function DashboardHeader({
             <DropdownMenuSeparator />
             <DropdownMenuItem className="hover:bg-gray-50">
               <div className="flex flex-col gap-1">
-                <p className="text-sm font-medium text-gray-900">Workflow "Welcome Email" completed</p>
+                <p className="text-sm font-medium text-gray-900">Workflow &quot;Welcome Email&quot; completed</p>
                 <p className="text-xs text-gray-500">2 minutes ago</p>
               </div>
             </DropdownMenuItem>
@@ -101,7 +101,7 @@ export default function DashboardHeader({
             </DropdownMenuItem>
             <DropdownMenuItem className="hover:bg-gray-50">
               <div className="flex flex-col gap-1">
-                <p className="text-sm font-medium text-gray-900">Email template "Newsletter" updated</p>
+                <p className="text-sm font-medium text-gray-900">Email template &quot;Newsletter&quot; updated</p>
                 <p className="text-xs text-gray-500">1 hour ago</p>
               </div>
             </DropdownMenuItem>

@@ -618,7 +618,7 @@ const EmailTemplateManager: React.FC<EmailTemplateManagerProps> = ({
           <DialogHeader>
             <DialogTitle>Delete Template</DialogTitle>
             <DialogDescription>
-              Are you sure you want to delete the template "{templateToDelete?.name}"?
+              Are you sure you want to delete the template &quot;{templateToDelete?.name}&quot;?
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="bg-white">

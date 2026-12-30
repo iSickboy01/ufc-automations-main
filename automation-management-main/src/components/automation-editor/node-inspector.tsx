@@ -537,7 +537,7 @@ export default function NodeConfigSidebar() {
 
           {fields.length === 0 && (
             <div className="text-sm text-gray-500 italic text-center py-2">
-              No fields configured. Click "Add Field" to start.
+              No fields configured. Click &quot;Add Field&quot; to start.
             </div>
           )}
         </div>
@@ -705,7 +705,7 @@ export default function NodeConfigSidebar() {
             />
           </div>
           <div className="text-xs text-gray-600 bg-purple-50 p-2 rounded">
-            <strong>Tip:</strong> Use <code className="bg-purple-100 px-1 rounded">!ref($.event.data.email)</code> to send to the form submitter's email
+            <strong>Tip:</strong> Use <code className="bg-purple-100 px-1 rounded">!ref($.event.data.email)</code> to send to the form submitter&apos;s email
           </div>
         </div>
       );
@@ -885,7 +885,7 @@ export default function NodeConfigSidebar() {
             <DialogContent>
               <DialogTitle>Delete this branch?</DialogTitle>
               <DialogDescription>
-                This will remove the "{selectedNode.data?.label}" branch. Any actions connected to this branch will also be disconnected.
+                This will remove the &quot;{selectedNode.data?.label}&quot; branch. Any actions connected to this branch will also be disconnected.
               </DialogDescription>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setShowConfirm(false)}>
@@ -1101,7 +1101,7 @@ export default function NodeConfigSidebar() {
           <DialogContent>
             <DialogTitle>Delete this action?</DialogTitle>
             <DialogDescription>
-              This will remove "{selectedNode.data?.label}" and reconnect any connected paths automatically.
+              This will remove &quot;{selectedNode.data?.label}&quot; and reconnect any connected paths automatically.
               {selectedNode.data?.kind === "custom:if" && " This will also remove the associated True and False branch nodes."}
             </DialogDescription>
             <DialogFooter>

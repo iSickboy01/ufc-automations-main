@@ -43,11 +43,12 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
         }
 
         // Fetch background settings - create default if not found
-        let { data: background, error: bgError } = await supabase
+        const { data: initialBackground, error: bgError } = await supabase
           .from('email_template_background')
           .select('*')
           .eq('email_template_id', templateId)
           .single();
+        let background = initialBackground;
 
         console.log('[Send Email] Background fetch result:', background, bgError);
 
@@ -79,11 +80,12 @@ export const actionsWithHandlers: EngineAction<typeof inngest>[] = [
         }
 
         // Fetch header/footer settings - create default if not found
-        let { data: headerFooter, error: hfError } = await supabase
+        const { data: initialHeaderFooter, error: hfError } = await supabase
           .from('email_template_header_footer')
           .select('*')
           .eq('email_template_id', templateId)
           .single();
+        let headerFooter = initialHeaderFooter;
 
         console.log('[Send Email] Header/Footer fetch result:', headerFooter, hfError);
 

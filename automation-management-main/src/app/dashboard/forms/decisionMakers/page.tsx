@@ -122,7 +122,8 @@ export default function DecisionMakersPage() {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    let { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
 
     // Apply formatting for specific fields
     if (name === 'phone') {

@@ -330,7 +330,7 @@ const AddVariableComponent: React.FC<AddVariableComponentProps> = ({
               {templateVariables.length === 0 ? (
                 <div className="text-center py-4 text-gray-500">
                   <p className="text-sm">No variables created yet.</p>
-                  <p className="text-xs">Click "Add Variable" to get started.</p>
+                  <p className="text-xs">Click &quot;Add Variable&quot; to get started.</p>
                 </div>
               ) : (
                 <div className="space-y-2 max-h-[300px] overflow-y-auto">

@@ -357,7 +357,7 @@ const ExportOptionsComponent: React.FC<ExportOptionsComponentProps> = ({
       }
 
       // Apply header and footer to the content
-      let finalHtml = await applyHeaderFooterToContent(templateId, html, previewData);
+      const finalHtml = await applyHeaderFooterToContent(templateId, html, previewData);
 
       // Wrap in complete email structure with backgrounds
       const completeHtml = `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -432,7 +432,7 @@ const ExportOptionsComponent: React.FC<ExportOptionsComponentProps> = ({
       }
 
       // Apply header and footer to the content with preview data
-      let finalHtml = await applyHeaderFooterToContent(templateId, html, previewData);
+      const finalHtml = await applyHeaderFooterToContent(templateId, html, previewData);
 
       // Wrap in email structure
       const emailHtml = `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
@@ -496,7 +496,7 @@ const ExportOptionsComponent: React.FC<ExportOptionsComponentProps> = ({
       setExporting(true);
 
       // Apply header and footer
-      let finalHtml = await applyHeaderFooterToContent(templateId, html, previewData);
+      const finalHtml = await applyHeaderFooterToContent(templateId, html, previewData);
 
       // Remove background colors and images
       const parser = new DOMParser();
@@ -646,7 +646,7 @@ const ExportOptionsComponent: React.FC<ExportOptionsComponentProps> = ({
 </html>`;
 
       // Apply header and footer
-      let headerFooterHtml = await applyHeaderFooterToContent(templateId, cleanHtml, previewData);
+      const headerFooterHtml = await applyHeaderFooterToContent(templateId, cleanHtml, previewData);
 
       const blob = new Blob([headerFooterHtml], { type: 'text/html' });
       const url = URL.createObjectURL(blob);

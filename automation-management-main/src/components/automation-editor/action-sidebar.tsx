@@ -48,7 +48,7 @@ export default function ActionSidebar({ actions }: ActionSidebarProps) {
 
   const onDragStart = (event: React.DragEvent, action: EnhancedAction) => {
     // Set default inputs based on action type
-    let defaultInputs: Record<string, any> = {};
+    const defaultInputs: Record<string, any> = {};
 
     if (action.kind === "send_email" && templates.length > 0) {
       defaultInputs.template = templates[0].id;

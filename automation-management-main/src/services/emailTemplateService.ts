@@ -1,5 +1,11 @@
 // src/services/emailTemplateService.ts
-import { VariableTypeEnum, VariableType } from '@/types/email-templates';
+import { VariableType } from '@/types/email-templates';
+import {
+  createUniversalVariable,
+  updateUniversalVariable,
+  removeTemplateVariableUsage,
+  addTemplateVariableUsage,
+} from '@/services/universalVariableService';
 
 
 // Define the base interfaces
@@ -660,3 +666,42 @@ export const getCompleteEmailTemplate = async (templateId: string, variableData:
     throw error;
   }
 };
+
+// Variables are stored as universal variables and linked to a template through
+// template_variable_usage records, so these helpers combine both endpoints.
+export interface VariablePayload {
+  key: string;
+  name: string;
+  type: VariableType;
+  required?: boolean;
+  description?: string | null;
+  defaultValue?: string | null;
+}
+
+export async function addVariable(templateId: string, variable: VariablePayload) {
+  const universalVariable = await createUniversalVariable({
+    key: variable.key,
+    name: variable.name,
+    type: variable.type,
+    defaultValue: variable.defaultValue ?? null,
+    description: variable.description ?? null,
+    category: 'custom',
+    isSystem: false,
+  });
+
+  await addTemplateVariableUsage(templateId, universalVariable.id, variable.required ?? false);
+
+  return universalVariable;
+}
+
+export async function updateVariable(
+  _templateId: string,
+  variableId: string,
+  variable: Partial<Omit<VariablePayload, 'required'>>
+) {
+  return updateUniversalVariable(variableId, variable);
+}
+
+export async function deleteVariable(templateId: string, usageId: string) {
+  return removeTemplateVariableUsage(templateId, usageId);
+}
