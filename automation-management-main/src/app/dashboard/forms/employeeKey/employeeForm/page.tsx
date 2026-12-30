@@ -67,7 +67,8 @@ export default function EmployeeKeyForm() {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    let { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
 
     // Apply formatting for phone field
     if (name === 'phone') {

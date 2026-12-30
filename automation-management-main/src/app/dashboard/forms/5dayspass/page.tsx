@@ -81,7 +81,8 @@ export default function WelcomeWorkflowPage() {
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let { name, value } = e.target;
+    const { name } = e.target;
+    let { value } = e.target;
 
     // Apply formatting for specific fields
     if (name === 'phone') {

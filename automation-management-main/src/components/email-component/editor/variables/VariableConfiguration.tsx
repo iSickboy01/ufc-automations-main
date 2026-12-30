@@ -225,7 +225,7 @@ const VariableConfiguration: React.FC<VariableConfigurationProps> = ({
                   className={errors.key ? 'border-red-500' : ''}
                 />
                 {errors.key && <p className="text-sm text-red-500">{errors.key}</p>}
-                <p className="text-xs text-gray-500">This is how you'll reference the variable in your template</p>
+                <p className="text-xs text-gray-500">This is how you&apos;ll reference the variable in your template</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="type">Type</Label>

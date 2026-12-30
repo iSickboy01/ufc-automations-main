@@ -116,6 +116,8 @@ const ResizedImagePreview: React.FC<ResizedImagePreviewProps> = memo(({
   );
 });
 
+ResizedImagePreview.displayName = 'ResizedImagePreview';
+
 interface ImageUploadComponentProps {
   editor: Editor | null;
 }

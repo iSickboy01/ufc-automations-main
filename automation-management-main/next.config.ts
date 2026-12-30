@@ -7,8 +7,8 @@ const nextConfig: NextConfig = {
   experimental: {
     //  appDir: true, // Ensure App Router is explicitly enabled
     externalDir: true, // Ensure API Routes are explicitly enabled
-    serverComponentsExternalPackages: ['jsonpath', '@inngest/workflow-kit']
   },
+  serverExternalPackages: ['jsonpath', '@inngest/workflow-kit'],
 
   // Webpack configuration for Node.js polyfills and Supabase
   webpack: (config: any, { isServer }: { isServer: boolean }) => {

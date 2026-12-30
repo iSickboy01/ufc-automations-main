@@ -88,7 +88,7 @@ const EmailTemplateBackgroundEditor: React.FC<EmailTemplateBackgroundEditorProps
     try {
       const parser = new DOMParser();
       const doc = parser.parseFromString(html, 'text/html');
-      let extractedSettings: Partial<BackgroundSettings> = {};
+      const extractedSettings: Partial<BackgroundSettings> = {};
       const bodyStyle = doc.body.getAttribute('style');
       if (bodyStyle) {
         const bodyBgMatch = bodyStyle.match(/background-color:\s*([^;]+)/i);
@@ -223,7 +223,7 @@ const EmailTemplateBackgroundEditor: React.FC<EmailTemplateBackgroundEditorProps
           }
         }
       }
-      let updatedHtml = doc.documentElement.outerHTML;
+      const updatedHtml = doc.documentElement.outerHTML;
       setPreviewHtml(updatedHtml);
       setPreviewLoading(false);
     } catch {
