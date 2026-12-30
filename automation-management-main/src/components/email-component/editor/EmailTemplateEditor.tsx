@@ -227,6 +227,7 @@ const EmailTemplateEditor: React.FC<EmailTemplateEditorProps> = ({
       Variable,
     ],
     content: initialContent,
+    immediatelyRender: false,
     onUpdate: ({ editor }) => {
       const html = editor.getHTML();
       setHtmlOutput(html);
